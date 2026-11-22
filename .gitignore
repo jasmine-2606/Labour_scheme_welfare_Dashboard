@@ -1,0 +1,29 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environment
+venv/
+backend/venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Django database
+db.sqlite3
+backend/db.sqlite3
+
+# Environment and IDE files
+.python-version
+.vscode/
+.idea/
+
+# Build files
+dist/
+node_modules/
+# Project datasets - keep private
+data/original/
+data/cleaned/

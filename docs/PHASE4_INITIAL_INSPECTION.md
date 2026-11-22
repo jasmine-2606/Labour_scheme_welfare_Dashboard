@@ -1,0 +1,91 @@
+
+## Sheet: Worker_scheme_data
+- Rows: 20000
+- Columns: 64
+- **worker_id** | Type: str | Missing: 0 (0.00%)
+- **application_no** | Type: str | Missing: 0 (0.00%)
+- **scheme_code** | Type: int64 | Missing: 0 (0.00%)
+- **subscheme_code** | Type: int64 | Missing: 0 (0.00%)
+- **amount** | Type: float64 | Missing: 3261 (16.30%)
+- **mode_payment** | Type: object | Missing: 19361 (96.80%)
+- **bank_name** | Type: float64 | Missing: 20000 (100.00%)
+- **branch_name** | Type: float64 | Missing: 20000 (100.00%)
+- **station** | Type: object | Missing: 0 (0.00%)
+- **payment_receipt** | Type: object | Missing: 13292 (66.46%)
+- **alocode** | Type: str | Missing: 0 (0.00%)
+- **date_payment** | Type: datetime64[us] | Missing: 3261 (16.30%)
+- **dept_accno** | Type: object | Missing: 3246 (16.23%)
+- **reg_year** | Type: int64 | Missing: 0 (0.00%)
+- **benefit_status** | Type: int64 | Missing: 0 (0.00%)
+- **trno** | Type: int64 | Missing: 0 (0.00%)
+- **claim_data_details** | Type: str | Missing: 0 (0.00%)
+- **remark** | Type: object | Missing: 2873 (14.37%)
+- **claim_verification** | Type: str | Missing: 1839 (9.20%)
+- **acl_code** | Type: str | Missing: 2423 (12.12%)
+- **dcl_code** | Type: str | Missing: 1813 (9.06%)
+- **verified_date** | Type: datetime64[us] | Missing: 19955 (99.78%)
+- **approved_date** | Type: datetime64[us] | Missing: 1891 (9.46%)
+- **screening_committe** | Type: str | Missing: 1932 (9.66%)
+- **instrument_no** | Type: object | Missing: 19359 (96.80%)
+- **payment_date** | Type: datetime64[us] | Missing: 19359 (96.80%)
+- **department_bank_name** | Type: object | Missing: 3330 (16.65%)
+- **department_bank_branch_name** | Type: str | Missing: 3330 (16.65%)
+- **ifsc_code** | Type: object | Missing: 3247 (16.23%)
+- **dcl_remark** | Type: object | Missing: 1824 (9.12%)
+- **applied_date** | Type: datetime64[us] | Missing: 0 (0.00%)
+- **screeningcommittesignfile** | Type: float64 | Missing: 20000 (100.00%)
+- **incident_date** | Type: datetime64[us] | Missing: 1 (0.01%)
+- **distcode** | Type: int64 | Missing: 0 (0.00%)
+- **proceeding_go** | Type: object | Missing: 2247 (11.24%)
+- **created_dt** | Type: datetime64[us] | Missing: 0 (0.00%)
+- **created_by** | Type: str | Missing: 24 (0.12%)
+- **modified_dt** | Type: datetime64[us] | Missing: 2 (0.01%)
+- **modified_by** | Type: str | Missing: 1 (0.01%)
+- **applicant_mobile** | Type: float64 | Missing: 2 (0.01%)
+- **beneficiary_aadhar** | Type: object | Missing: 1456 (7.28%)
+- **sms_status** | Type: str | Missing: 82 (0.41%)
+- **sms_message** | Type: str | Missing: 897 (4.49%)
+- **worker_aadhar** | Type: object | Missing: 1468 (7.34%)
+- **forwarded_by** | Type: str | Missing: 5015 (25.07%)
+- **forwarded_dt** | Type: datetime64[us] | Missing: 5015 (25.07%)
+- **beneficiary_uuid** | Type: object | Missing: 0 (0.00%)
+- **beneficiary_details** | Type: str | Missing: 19976 (99.88%)
+- **worker_sha1** | Type: str | Missing: 13463 (67.31%)
+- **beneficiary_sha1** | Type: str | Missing: 13463 (67.31%)
+- **batch_reqid** | Type: str | Missing: 11240 (56.20%)
+- **batch_req_date** | Type: datetime64[us] | Missing: 12830 (64.15%)
+- **batch_req_by** | Type: str | Missing: 13115 (65.58%)
+- **batch_req_clm_status** | Type: str | Missing: 1963 (9.81%)
+- **batch_init_date** | Type: datetime64[us] | Missing: 16768 (83.84%)
+- **batch_init_by** | Type: str | Missing: 16768 (83.84%)
+- **batch_trans_date** | Type: datetime64[us] | Missing: 13296 (66.48%)
+- **batch_trans_by** | Type: str | Missing: 13296 (66.48%)
+- **batch_trnx_ref_no** | Type: float64 | Missing: 13330 (66.65%)
+- **scheme_turn** | Type: float64 | Missing: 11217 (56.08%)
+- **processed_dates** | Type: str | Missing: 12455 (62.28%)
+- **processed_remarks** | Type: str | Missing: 10392 (51.96%)
+- **bdrn_number** | Type: int64 | Missing: 0 (0.00%)
+- **beneficiary_name** | Type: str | Missing: 16720 (83.60%)
+- Completely empty columns: ['bank_name', 'branch_name', 'screeningcommittesignfile']
+- Exact duplicate rows: 0
+
+## Sheet: SubScheme
+- Rows: 26
+- Columns: 6
+- **scheme_code** | Type: int64 | Missing: 0 (0.00%)
+- **subscheme_code** | Type: int64 | Missing: 0 (0.00%)
+- **subscheme_desc** | Type: str | Missing: 0 (0.00%)
+- **amount** | Type: float64 | Missing: 8 (30.77%)
+- **rate** | Type: float64 | Missing: 26 (100.00%)
+- **relation_code** | Type: float64 | Missing: 20 (76.92%)
+- Completely empty columns: ['rate']
+- Exact duplicate rows: 0
+
+## Sheet: Scheme
+- Rows: 13
+- Columns: 3
+- **scheme_code** | Type: int64 | Missing: 0 (0.00%)
+- **scheme_desc** | Type: str | Missing: 0 (0.00%)
+- **scheme_type** | Type: str | Missing: 0 (0.00%)
+- Completely empty columns: []
+- Exact duplicate rows: 0
