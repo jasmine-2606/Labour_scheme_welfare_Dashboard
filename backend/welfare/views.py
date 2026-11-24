@@ -517,3 +517,65 @@ class FilteredApplicationAnalyticsView(APIView):
         }
 
         return Response(data)
+
+# ==========================================
+# PHASE 18: BENEFIT STATUS ANALYSIS
+# ==========================================
+
+class BenefitStatusAnalysisView(APIView):
+
+    def get(self, request):
+        queryset = WorkerSchemeRecord.objects.all()
+
+        scheme_code = request.query_params.get("scheme_code")
+        reg_year = request.query_params.get("reg_year")
+        benefit_status = request.query_params.get("benefit_status")
+
+        if scheme_code:
+            queryset = queryset.filter(scheme_code=scheme_code)
+
+        if reg_year:
+            queryset = queryset.filter(reg_year=reg_year)
+
+        if benefit_status:
+            queryset = queryset.filter(benefit_status=benefit_status)
+
+        total_applications = queryset.count()
+
+        status_distribution = list(
+            queryset.values("benefit_status")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("benefit_status")
+        )
+
+        scheme_status_distribution = list(
+            queryset.values("scheme_code", "benefit_status")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("scheme_code", "benefit_status")
+        )
+
+        year_status_distribution = list(
+            queryset.values("reg_year", "benefit_status")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("reg_year", "benefit_status")
+        )
+
+        highest_status = max(
+            status_distribution,
+            key=lambda item: item["total_applications"],
+            default=None,
+        )
+
+        data = {
+            "total_applications": total_applications,
+            "status_categories": len(status_distribution),
+            "highest_volume_status": highest_status,
+            "status_distribution": status_distribution,
+            "scheme_status_distribution": scheme_status_distribution,
+            "year_status_distribution": year_status_distribution,
+        }
+
+        return Response(data)

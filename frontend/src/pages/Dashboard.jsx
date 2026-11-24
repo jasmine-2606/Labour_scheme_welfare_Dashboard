@@ -57,6 +57,7 @@ import AmountSummary from "../components/analytics/AmountSummary";
 import SchemeAmountDistributionChart from "../components/analytics/SchemeAmountDistributionChart";
 import FilteredApplicationAnalytics from "../components/analytics/FilteredApplicationAnalytics";
 import SchemePerformance from "../components/analytics/SchemePerformance";
+import BenefitStatusAnalysis from "../components/analytics/BenefitStatusAnalysis";
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -696,10 +697,16 @@ setDistrictInsights(
     </span>
   </div>
 
-  <SchemePerformance />
-</section>
+        <SchemePerformance />
+    </section>
 
-    </div>
+    {/* ================================== */}
+    {/* PHASE 18: BENEFIT STATUS ANALYSIS */}
+    {/* ================================== */}
+
+    <BenefitStatusAnalysis />
+
+  </div>
   );
 }
 

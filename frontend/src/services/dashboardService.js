@@ -84,3 +84,8 @@ export const getFilteredApplicationAnalytics = (filters = {}) =>
   api.get("filtered-application-analytics/", {
     params: filters,
   });
+  // Phase 18: Benefit Status Analysis
+export const getBenefitStatusAnalysis = (filters = {}) =>
+  api.get("benefit-status-analysis/", {
+    params: filters,
+  });

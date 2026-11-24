@@ -648,3 +648,88 @@
 .scheme-performance-table td:not(:first-child) {
   white-space: nowrap;
 }
+/* ==========================================
+   PHASE 18: BENEFIT STATUS ANALYSIS
+========================================== */
+
+.benefit-status-analysis {
+  margin-top: 30px;
+}
+
+.benefit-status-analysis .analytics-section-heading {
+  margin-bottom: 22px;
+}
+
+.application-filter-card {
+  background: #ffffff;
+  border: 1px solid #e9e3f2;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 4px 14px rgba(55, 35, 90, 0.05);
+}
+
+.application-filter-card h3 {
+  color: #30245b;
+  font-size: 18px;
+  margin-bottom: 22px;
+}
+
+.status-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 22px 0;
+}
+
+.status-overview-card {
+  background: #ffffff;
+  border: 1px solid #e9e3f2;
+  border-left: 4px solid #8064c5;
+  border-radius: 12px;
+  padding: 22px 18px;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  box-shadow: 0 4px 14px rgba(55, 35, 90, 0.05);
+}
+
+.status-overview-card span {
+  color: #77718a;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-overview-card strong {
+  color: #30245b;
+  font-size: 25px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.benefit-status-analysis .analytics-grid {
+  margin-top: 22px;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 1100px) {
+  .status-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .status-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .application-filter-card {
+    padding: 16px;
+  }
+
+  .status-overview-card {
+    min-height: 95px;
+  }
+}
