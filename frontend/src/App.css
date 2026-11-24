@@ -582,3 +582,69 @@
     font-size: 26px;
   }
 }
+/* ==================================
+   PHASE 17: SCHEME PERFORMANCE TABLE
+================================== */
+
+.scheme-performance-table-card {
+  width: 100%;
+  overflow: hidden;
+}
+
+.scheme-performance-table-card .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+.scheme-performance-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.scheme-performance-table th {
+  padding: 16px 18px;
+  background: #f3eff9;
+  color: #35204f;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #e5dcef;
+}
+
+.scheme-performance-table td {
+  padding: 17px 18px;
+  color: #514565;
+  font-size: 13px;
+  border-bottom: 1px solid #eee9f4;
+  vertical-align: middle;
+  line-height: 1.6;
+}
+
+.scheme-performance-table tbody tr:hover {
+  background: #faf8fd;
+}
+
+.scheme-performance-table td:first-child {
+  min-width: 230px;
+}
+
+.scheme-performance-table td:first-child strong {
+  display: block;
+  color: #35204f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scheme-performance-table td:first-child small {
+  display: block;
+  margin-top: 4px;
+  color: #8b7c9e;
+  font-size: 11px;
+}
+
+.scheme-performance-table td:not(:first-child) {
+  white-space: nowrap;
+}

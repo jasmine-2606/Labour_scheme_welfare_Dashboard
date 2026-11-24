@@ -56,6 +56,7 @@ import PaymentTrendsChart from "../components/analytics/PaymentTrendsChart";
 import AmountSummary from "../components/analytics/AmountSummary";
 import SchemeAmountDistributionChart from "../components/analytics/SchemeAmountDistributionChart";
 import FilteredApplicationAnalytics from "../components/analytics/FilteredApplicationAnalytics";
+import SchemePerformance from "../components/analytics/SchemePerformance";
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -682,6 +683,21 @@ setDistrictInsights(
 {/* ================================== */}
 
 <FilteredApplicationAnalytics />
+
+{/* ================================== */}
+{/* PHASE 17: SCHEME PERFORMANCE */}
+{/* ================================== */}
+
+<section className="analytics-section">
+  <div className="section-heading">
+    <h2>Scheme Performance & Comparison</h2>
+    <span>
+      Detailed comparison of scheme applications and recorded amounts
+    </span>
+  </div>
+
+  <SchemePerformance />
+</section>
 
     </div>
   );
