@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Sum, Avg, Min, Max
 from rest_framework import generics
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -119,6 +119,137 @@ class DistrictDistributionView(APIView):
 
         return Response(data)
 
+class DistrictRankingView(APIView):
+
+    def get(self, request):
+        district_ranking = (
+            WorkerSchemeRecord.objects
+            .values("distcode")
+            .annotate(
+                total_applications=Count("id")
+            )
+            .filter(total_applications__gte=20)
+            .order_by("-total_applications")
+        )
+
+        data = {
+            "district_ranking": list(district_ranking)
+        }
+
+        return Response(data)
+
+class DistrictSchemeDistributionView(APIView):
+
+    def get(self, request):
+        district_scheme_distribution = (
+            WorkerSchemeRecord.objects
+            .values("distcode", "scheme_code")
+            .annotate(
+                total_applications=Count("id")
+            )
+            .filter(total_applications__gte=20)
+            .order_by("distcode", "scheme_code")
+        )
+
+        data = {
+            "district_scheme_distribution": list(
+                district_scheme_distribution
+            )
+        }
+
+        return Response(data)
+
+class DistrictBenefitStatusView(APIView):
+
+    def get(self, request):
+        district_benefit_status = (
+            WorkerSchemeRecord.objects
+            .values("distcode", "benefit_status")
+            .annotate(
+                total_applications=Count("id")
+            )
+            .filter(total_applications__gte=20)
+            .order_by("distcode", "benefit_status")
+        )
+
+        data = {
+            "district_benefit_status": list(
+                district_benefit_status
+            )
+        }
+
+        return Response(data)
+
+class DistrictAmountDistributionView(APIView):
+
+    def get(self, request):
+        district_amount_distribution = (
+            WorkerSchemeRecord.objects
+            .values("distcode")
+            .annotate(
+                records_with_amount=Count("amount"),
+                total_recorded_amount=Sum("amount"),
+                average_recorded_amount=Avg("amount"),
+            )
+            .filter(records_with_amount__gte=20)
+            .order_by("-total_recorded_amount")
+        )
+
+        data = {
+            "district_amount_distribution": list(
+                district_amount_distribution
+            )
+        }
+
+        return Response(data)
+
+class DistrictInsightsView(APIView):
+
+    def get(self, request):
+
+        # District ranking
+        district_ranking = list(
+            WorkerSchemeRecord.objects
+            .values("distcode")
+            .annotate(
+                total_applications=Count("id")
+            )
+            .filter(total_applications__gte=20)
+            .order_by("-total_applications")
+        )
+
+        # District recorded amounts
+        district_amounts = list(
+            WorkerSchemeRecord.objects
+            .values("distcode")
+            .annotate(
+                records_with_amount=Count("amount"),
+                total_recorded_amount=Sum("amount"),
+            )
+            .filter(records_with_amount__gte=20)
+            .order_by("-total_recorded_amount")
+        )
+
+        insights = {
+            "districts_included": len(district_ranking),
+            "highest_application_district": (
+                district_ranking[0]
+                if district_ranking else None
+            ),
+            "lowest_application_district": (
+                district_ranking[-1]
+                if district_ranking else None
+            ),
+            "highest_recorded_amount_district": (
+                district_amounts[0]
+                if district_amounts else None
+            ),
+        }
+
+        return Response({
+            "district_insights": insights
+        })
+
 class BenefitStatusDistributionView(APIView):
 
     def get(self, request):
@@ -167,6 +298,156 @@ class ApplicationTrendsView(APIView):
 
         data = {
             "application_trends": list(application_trends)
+        }
+
+        return Response(data)
+
+class DateAnalyticsView(APIView):
+
+    def get(self, request):
+        total_records = WorkerSchemeRecord.objects.count()
+
+        date_analytics = {
+            "total_records": total_records,
+            "application_dates": WorkerSchemeRecord.objects.filter(
+                applied_date__isnull=False
+            ).count(),
+            "verification_dates": WorkerSchemeRecord.objects.filter(
+                verified_date__isnull=False
+            ).count(),
+            "approval_dates": WorkerSchemeRecord.objects.filter(
+                approved_date__isnull=False
+            ).count(),
+            "payment_dates": WorkerSchemeRecord.objects.filter(
+                payment_date__isnull=False
+            ).count(),
+            "date_payment_records": WorkerSchemeRecord.objects.filter(
+                date_payment__isnull=False
+            ).count(),
+        }
+
+        return Response(date_analytics)
+
+class ApprovalTrendsView(APIView):
+
+    def get(self, request):
+        approval_trends = (
+            WorkerSchemeRecord.objects
+            .filter(approved_date__isnull=False)
+            .values(
+                "approved_date__year",
+                "approved_date__month"
+            )
+            .annotate(total_approvals=Count("id"))
+            .order_by(
+                "approved_date__year",
+                "approved_date__month"
+            )
+        )
+
+        data = {
+            "approval_trends": list(approval_trends)
+        }
+
+        return Response(data)
+
+class VerificationTrendsView(APIView):
+
+    def get(self, request):
+        verification_trends = (
+            WorkerSchemeRecord.objects
+            .filter(verified_date__isnull=False)
+            .values(
+                "verified_date__year",
+                "verified_date__month"
+            )
+            .annotate(total_verifications=Count("id"))
+            .order_by(
+                "verified_date__year",
+                "verified_date__month"
+            )
+        )
+
+        data = {
+            "verification_trends": list(verification_trends)
+        }
+
+        return Response(data)
+
+class PaymentTrendsView(APIView):
+
+    def get(self, request):
+
+        payment_date_trends = (
+            WorkerSchemeRecord.objects
+            .filter(payment_date__isnull=False)
+            .values(
+                "payment_date__year",
+                "payment_date__month"
+            )
+            .annotate(total_records=Count("id"))
+            .order_by(
+                "payment_date__year",
+                "payment_date__month"
+            )
+        )
+
+        date_payment_trends = (
+            WorkerSchemeRecord.objects
+            .filter(date_payment__isnull=False)
+            .values(
+                "date_payment__year",
+                "date_payment__month"
+            )
+            .annotate(total_records=Count("id"))
+            .order_by(
+                "date_payment__year",
+                "date_payment__month"
+            )
+        )
+
+        data = {
+            "payment_date_trends": list(payment_date_trends),
+            "date_payment_trends": list(date_payment_trends),
+        }
+
+        return Response(data)
+
+class AmountSummaryView(APIView):
+
+    def get(self, request):
+        amount_summary = WorkerSchemeRecord.objects.aggregate(
+            records_with_amount=Count("amount"),
+            total_recorded_amount=Sum("amount"),
+            average_recorded_amount=Avg("amount"),
+            minimum_recorded_amount=Min("amount"),
+            maximum_recorded_amount=Max("amount"),
+        )
+
+        data = {
+            "amount_summary": amount_summary
+        }
+
+        return Response(data)
+
+class SchemeAmountDistributionView(APIView):
+
+    def get(self, request):
+        scheme_amount_distribution = (
+            WorkerSchemeRecord.objects
+            .values("scheme_code")
+            .annotate(
+                records_with_amount=Count("amount"),
+                total_recorded_amount=Sum("amount"),
+            )
+            .filter(records_with_amount__gte=20)
+            .order_by("-total_recorded_amount")
+        )
+
+        data = {
+            "scheme_amount_distribution": list(
+                scheme_amount_distribution
+            )
         }
 
         return Response(data)

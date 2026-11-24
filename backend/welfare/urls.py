@@ -7,9 +7,20 @@ from .views import (
     SchemeDistributionView,
     SubSchemeDistributionView,
     DistrictDistributionView,
+    DistrictRankingView,
+    DistrictSchemeDistributionView,
+    DistrictBenefitStatusView,
+    DistrictAmountDistributionView,
+    DistrictInsightsView,
     BenefitStatusDistributionView,
     RegistrationYearDistributionView,
     ApplicationTrendsView,
+    DateAnalyticsView,
+    ApprovalTrendsView,
+    VerificationTrendsView,
+    PaymentTrendsView,
+    AmountSummaryView,
+    SchemeAmountDistributionView,
 )
 
 
@@ -42,6 +53,31 @@ path(
     name="district-distribution",
 ),
 path(
+    "district-ranking/",
+    DistrictRankingView.as_view(),
+    name="district-ranking",
+),
+path(
+    "district-scheme-distribution/",
+    DistrictSchemeDistributionView.as_view(),
+    name="district-scheme-distribution",
+),
+path(
+    "district-benefit-status/",
+    DistrictBenefitStatusView.as_view(),
+    name="district-benefit-status",
+),
+path(
+    "district-amount-distribution/",
+    DistrictAmountDistributionView.as_view(),
+    name="district-amount-distribution",
+),
+path(
+    "district-insights/",
+    DistrictInsightsView.as_view(),
+    name="district-insights",
+),
+path(
     "benefit-status-distribution/",
     BenefitStatusDistributionView.as_view(),
     name="benefit-status-distribution",
@@ -55,5 +91,35 @@ path(
     "application-trends/",
     ApplicationTrendsView.as_view(),
     name="application-trends",
+),
+path(
+    "date-analytics/",
+    DateAnalyticsView.as_view(),
+    name="date-analytics",
+),
+path(
+    "approval-trends/",
+    ApprovalTrendsView.as_view(),
+    name="approval-trends",
+),
+path(
+    "verification-trends/",
+    VerificationTrendsView.as_view(),
+    name="verification-trends",
+),
+path(
+    "payment-trends/",
+    PaymentTrendsView.as_view(),
+    name="payment-trends",
+),
+path(
+    "amount-summary/",
+    AmountSummaryView.as_view(),
+    name="amount-summary",
+),
+path(
+    "scheme-amount-distribution/",
+    SchemeAmountDistributionView.as_view(),
+    name="scheme-amount-distribution",
 ),
 ]
