@@ -21,6 +21,7 @@ from .views import (
     PaymentTrendsView,
     AmountSummaryView,
     SchemeAmountDistributionView,
+    FilteredApplicationAnalyticsView,
 )
 
 
@@ -122,4 +123,5 @@ path(
     SchemeAmountDistributionView.as_view(),
     name="scheme-amount-distribution",
 ),
+    path("filtered-application-analytics/", FilteredApplicationAnalyticsView.as_view(), name="filtered-application-analytics"),
 ]

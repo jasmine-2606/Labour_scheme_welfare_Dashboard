@@ -55,6 +55,7 @@ import VerificationTrendsChart from "../components/analytics/VerificationTrendsC
 import PaymentTrendsChart from "../components/analytics/PaymentTrendsChart";
 import AmountSummary from "../components/analytics/AmountSummary";
 import SchemeAmountDistributionChart from "../components/analytics/SchemeAmountDistributionChart";
+import FilteredApplicationAnalytics from "../components/analytics/FilteredApplicationAnalytics";
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -676,6 +677,11 @@ setDistrictInsights(
     <ApplicationTrendsChart data={applicationTrendsData} />
   </div>
 </section>
+{/* ================================== */}
+{/* PHASE 16: INTERACTIVE ANALYTICS */}
+{/* ================================== */}
+
+<FilteredApplicationAnalytics />
 
     </div>
   );

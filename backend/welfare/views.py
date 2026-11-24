@@ -451,3 +451,69 @@ class SchemeAmountDistributionView(APIView):
         }
 
         return Response(data)
+
+class FilteredApplicationAnalyticsView(APIView):
+
+    def get(self, request):
+        queryset = WorkerSchemeRecord.objects.all()
+
+        scheme_code = request.query_params.get("scheme_code")
+        subscheme_code = request.query_params.get("subscheme_code")
+        distcode = request.query_params.get("distcode")
+        reg_year = request.query_params.get("reg_year")
+        benefit_status = request.query_params.get("benefit_status")
+
+        if scheme_code:
+            queryset = queryset.filter(scheme_code=scheme_code)
+
+        if subscheme_code:
+            queryset = queryset.filter(subscheme_code=subscheme_code)
+
+        if distcode:
+            queryset = queryset.filter(distcode=distcode)
+
+        if reg_year:
+            queryset = queryset.filter(reg_year=reg_year)
+
+        if benefit_status:
+            queryset = queryset.filter(benefit_status=benefit_status)
+
+        total_applications = queryset.count()
+
+        scheme_distribution = list(
+            queryset.values("scheme_code")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("scheme_code")
+        )
+
+        district_distribution = list(
+            queryset.values("distcode")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("distcode")
+        )
+
+        registration_year_distribution = list(
+            queryset.values("reg_year")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("reg_year")
+        )
+
+        benefit_status_distribution = list(
+            queryset.values("benefit_status")
+            .annotate(total_applications=Count("id"))
+            .filter(total_applications__gte=20)
+            .order_by("benefit_status")
+        )
+
+        data = {
+            "total_applications": total_applications,
+            "scheme_distribution": scheme_distribution,
+            "district_distribution": district_distribution,
+            "registration_year_distribution": registration_year_distribution,
+            "benefit_status_distribution": benefit_status_distribution,
+        }
+
+        return Response(data)

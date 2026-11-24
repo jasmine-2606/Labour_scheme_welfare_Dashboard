@@ -79,3 +79,8 @@ export const getDistrictAmountDistribution = () =>
 // Phase 15: District Insights
 export const getDistrictInsights = () =>
   api.get("district-insights/");
+// Phase 16: Interactive Application Analytics
+export const getFilteredApplicationAnalytics = (filters = {}) =>
+  api.get("filtered-application-analytics/", {
+    params: filters,
+  });
