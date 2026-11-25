@@ -89,3 +89,6 @@ export const getBenefitStatusAnalysis = (filters = {}) =>
   api.get("benefit-status-analysis/", {
     params: filters,
   });
+// Phase 19: Application Processing Time Analysis
+export const getProcessingTimeAnalytics = () =>
+  api.get("processing-time-analytics/");

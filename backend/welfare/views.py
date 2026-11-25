@@ -579,3 +579,131 @@ class BenefitStatusAnalysisView(APIView):
         }
 
         return Response(data)
+    
+# ==========================================
+# PHASE 19: APPLICATION PROCESSING TIME ANALYSIS
+# ==========================================
+
+class ProcessingTimeAnalyticsView(APIView):
+
+    def get(self, request):
+        from statistics import median
+
+        total_records = WorkerSchemeRecord.objects.count()
+
+        records = WorkerSchemeRecord.objects.filter(
+            applied_date__isnull=False,
+            approved_date__isnull=False
+        ).values_list(
+            "applied_date",
+            "approved_date",
+            "reg_year"
+        )
+
+        records_with_both_dates = len(records)
+
+        durations = []
+        year_durations = {}
+
+        invalid_chronology_records = 0
+
+        for applied_date, approved_date, reg_year in records:
+
+            # Convert datetime to date when necessary
+            if hasattr(approved_date, "date"):
+                approved_date = approved_date.date()
+
+            duration = (approved_date - applied_date).days
+
+            # Exclude invalid date sequences
+            if duration < 0:
+                invalid_chronology_records += 1
+                continue
+
+            durations.append(duration)
+
+            if reg_year is not None:
+                year_durations.setdefault(reg_year, []).append(duration)
+
+        valid_records = len(durations)
+
+        # Missing application or approval dates
+        missing_date_records = (
+            total_records - records_with_both_dates
+        )
+
+        # Processing duration categories
+        duration_ranges = [
+            ("0-7 days", 0, 7),
+            ("8-30 days", 8, 30),
+            ("31-90 days", 31, 90),
+            ("91-180 days", 91, 180),
+            ("181-365 days", 181, 365),
+            ("Above 365 days", 366, None),
+        ]
+
+        duration_distribution = []
+
+        for label, lower, upper in duration_ranges:
+
+            if upper is None:
+                count = sum(
+                    duration >= lower
+                    for duration in durations
+                )
+            else:
+                count = sum(
+                    lower <= duration <= upper
+                    for duration in durations
+                )
+
+            duration_distribution.append({
+                "duration_range": label,
+                "total_records": count,
+            })
+
+        # Registration-year-wise processing analysis
+        year_wise_processing = []
+
+        for year, year_values in sorted(year_durations.items()):
+
+            if len(year_values) < 20:
+                continue
+
+            year_wise_processing.append({
+                "reg_year": year,
+                "total_records": len(year_values),
+                "average_days": round(
+                    sum(year_values) / len(year_values), 2
+                ),
+                "median_days": median(year_values),
+            })
+
+        # Final API response
+        data = {
+            "total_records": total_records,
+
+            "records_with_both_dates": records_with_both_dates,
+
+            "valid_records": valid_records,
+
+            "missing_date_records": missing_date_records,
+
+            "invalid_chronology_records": invalid_chronology_records,
+
+            "average_days": round(
+                sum(durations) / valid_records, 2
+            ) if valid_records else 0,
+
+            "median_days": median(durations) if valid_records else 0,
+
+            "minimum_days": min(durations) if valid_records else 0,
+
+            "maximum_days": max(durations) if valid_records else 0,
+
+            "duration_distribution": duration_distribution,
+
+            "year_wise_processing": year_wise_processing,
+        }
+
+        return Response(data)

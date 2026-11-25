@@ -22,7 +22,8 @@ from .views import (
     AmountSummaryView,
     SchemeAmountDistributionView,
     FilteredApplicationAnalyticsView,
-    BenefitStatusAnalysisView,
+     BenefitStatusAnalysisView,
+    ProcessingTimeAnalyticsView,
 )
 
 
@@ -129,5 +130,10 @@ path(
     BenefitStatusAnalysisView.as_view(),
     name="benefit-status-analysis",
 ),
-    path("filtered-application-analytics/", FilteredApplicationAnalyticsView.as_view(), name="filtered-application-analytics"),
+path(
+        "processing-time-analytics/",
+        ProcessingTimeAnalyticsView.as_view(),
+        name="processing-time-analytics",
+),
+path("filtered-application-analytics/", FilteredApplicationAnalyticsView.as_view(), name="filtered-application-analytics"),
 ]

@@ -58,6 +58,8 @@ import SchemeAmountDistributionChart from "../components/analytics/SchemeAmountD
 import FilteredApplicationAnalytics from "../components/analytics/FilteredApplicationAnalytics";
 import SchemePerformance from "../components/analytics/SchemePerformance";
 import BenefitStatusAnalysis from "../components/analytics/BenefitStatusAnalysis";
+// Phase 19: Application Processing Time Analysis
+import ProcessingTimeAnalytics from "../components/analytics/ProcessingTimeAnalytics";
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -705,6 +707,11 @@ setDistrictInsights(
     {/* ================================== */}
 
     <BenefitStatusAnalysis />
+    {/* ================================== */}
+{/* PHASE 19: PROCESSING TIME ANALYSIS */}
+{/* ================================== */}
+
+<ProcessingTimeAnalytics />
 
   </div>
   );
