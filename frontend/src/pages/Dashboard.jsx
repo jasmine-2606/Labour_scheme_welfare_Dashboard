@@ -60,6 +60,8 @@ import SchemePerformance from "../components/analytics/SchemePerformance";
 import BenefitStatusAnalysis from "../components/analytics/BenefitStatusAnalysis";
 // Phase 19: Application Processing Time Analysis
 import ProcessingTimeAnalytics from "../components/analytics/ProcessingTimeAnalytics";
+// Phase 20: Advanced Insights
+import AdvancedInsights from "../components/analytics/AdvancedInsights";
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -712,6 +714,14 @@ setDistrictInsights(
 {/* ================================== */}
 
 <ProcessingTimeAnalytics />
+{/* Phase 20: Advanced Insights & Recommendations */}
+<AdvancedInsights
+  summary={summary}
+  schemeData={schemeData}
+  registrationYearData={registrationYearData}
+  applicationTrendsData={applicationTrendsData}
+  amountSummary={amountSummary}
+/>
 
   </div>
   );
