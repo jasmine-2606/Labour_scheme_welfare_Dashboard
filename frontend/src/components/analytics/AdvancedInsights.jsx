@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getProcessingTimeAnalytics } from "../../services/dashboardService";
+import RetryMessage from "../RetryMessage";
 
 function AdvancedInsights({
   summary,
@@ -10,20 +11,30 @@ function AdvancedInsights({
 }) {
   const [processingData, setProcessingData] = useState(null);
   const [processingError, setProcessingError] = useState(false);
+  const [processingLoading, setProcessingLoading] = useState(true);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     const fetchProcessingData = async () => {
       try {
+        setProcessingError(false);
         const response = await getProcessingTimeAnalytics();
         setProcessingData(response.data);
       } catch (error) {
         console.error("Advanced processing insights error:", error);
         setProcessingError(true);
+      } finally {
+        setProcessingLoading(false);
       }
     };
 
     fetchProcessingData();
-  }, []);
+  }, [retryKey]);
+
+  const retryProcessing = () => {
+    setProcessingLoading(true);
+    setRetryKey((key) => key + 1);
+  };
 
   const formatNumber = (value) =>
     Number(value || 0).toLocaleString("en-IN", {
@@ -47,21 +58,15 @@ function AdvancedInsights({
       ? (topScheme.total_applications / totalApplications) * 100
       : 0;
 
-  // Registration year growth
-  const sortedYears = [...(registrationYearData || [])]
-    .filter((item) => Number.isFinite(Number(item.reg_year)))
-    .sort((a, b) => Number(a.reg_year) - Number(b.reg_year));
+  // Registration year comparison
+const sortedYears = [...(registrationYearData || [])]
+  .filter((item) => Number.isFinite(Number(item.reg_year)))
+  .sort((a, b) => Number(a.reg_year) - Number(b.reg_year));
 
-  const latestYear = sortedYears[sortedYears.length - 1];
-  const previousYear = sortedYears[sortedYears.length - 2];
+const latestYear = sortedYears[sortedYears.length - 1];
+const previousYear = sortedYears[sortedYears.length - 2];
 
-  const yearGrowth =
-    previousYear && Number(previousYear.total_applications) > 0
-      ? ((latestYear.total_applications -
-          previousYear.total_applications) /
-          previousYear.total_applications) *
-        100
-      : null;
+const yearComparisonAvailable = Boolean(latestYear && previousYear);
 
   // Monthly application concentration
   const monthlyData = applicationTrendsData || [];
@@ -134,15 +139,18 @@ function AdvancedInsights({
     });
   }
 
-  if (yearGrowth !== null) {
-    observations.push({
-      title: "Registration Year Comparison",
-      description:
-        `Applications changed by ${formatPercentage(yearGrowth)} ` +
-        `between ${previousYear.reg_year} and ${latestYear.reg_year}. ` +
-        "Review the underlying yearly application pattern.",
-    });
-  }
+  if (yearComparisonAvailable) {
+  observations.push({
+    title: "Registration Year Comparison",
+    description:
+      `${formatNumber(previousYear.total_applications)} records were ` +
+      `associated with ${previousYear.reg_year}, compared with ` +
+      `${formatNumber(latestYear.total_applications)} records in ` +
+      `${latestYear.reg_year}. Reporting-period completeness has not ` +
+      "been verified, so this comparison should not be interpreted " +
+      "as a confirmed increase or decline.",
+  });
+}
 
   if (amountSummary) {
     observations.push({
@@ -202,18 +210,14 @@ function AdvancedInsights({
         </div>
 
         <div className="insight-card">
-          <p className="insight-label">Year-over-Year Change</p>
-          <h3>
-            {yearGrowth !== null
-              ? `${yearGrowth >= 0 ? "+" : ""}${formatPercentage(yearGrowth)}`
-              : "N/A"}
-          </h3>
-          <span>
-            {yearGrowth !== null
-              ? `${previousYear.reg_year} to ${latestYear.reg_year}`
-              : "Insufficient yearly data"}
-          </span>
-        </div>
+  <p className="insight-label">Year-over-Year Comparison</p>
+  <h3>Not conclusive</h3>
+  <span>
+    {yearComparisonAvailable
+      ? `${previousYear.reg_year}: ${formatNumber(previousYear.total_applications)} | ${latestYear.reg_year}: ${formatNumber(latestYear.total_applications)} records`
+      : "Insufficient yearly data"}
+  </span>
+</div>
 
         <div className="insight-card">
           <p className="insight-label">Recorded Amount Coverage</p>
@@ -258,6 +262,7 @@ function AdvancedInsights({
             </div>
           </>
         )}
+        {processingLoading && <div className="insight-card" role="status" aria-live="polite"><p className="insight-label">Processing indicators</p><span>Loading processing time data...</span></div>}
 
       </div>
 
@@ -285,9 +290,7 @@ function AdvancedInsights({
         )}
 
         {processingError && (
-          <p className="filter-error">
-            Processing-related observations could not be loaded.
-          </p>
+          <RetryMessage message="Processing-related observations could not be loaded." role="status" retryLabel="Retry processing data" onRetry={retryProcessing} />
         )}
       </div>
 

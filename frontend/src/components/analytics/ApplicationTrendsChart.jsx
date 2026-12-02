@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-function ApplicationTrendsChart({ data }) {
+function ApplicationTrendsChart({ data = [] }) {
   const chartData = data.map((item) => {
     const date = new Date(
       item.applied_date__year,
@@ -25,6 +25,9 @@ function ApplicationTrendsChart({ data }) {
     };
   });
 
+  const formatNumber = (value) =>
+    Number(value || 0).toLocaleString("en-IN");
+
   return (
     <div className="analytics-card">
       <div className="analytics-card-header">
@@ -32,31 +35,64 @@ function ApplicationTrendsChart({ data }) {
         <p>Monthly applications based on application date</p>
       </div>
 
-      <ResponsiveContainer width="100%" height={420}>
-        <LineChart
+      <ResponsiveContainer width="100%" height={320}>
+        <LineChart accessibilityLayer
           data={chartData}
-          margin={{ top: 15, right: 25, left: 10, bottom: 15 }}
+          margin={{
+            top: 15,
+            right: 15,
+            left: 5,
+            bottom: 10,
+          }}
         >
           <CartesianGrid
             strokeDasharray="3 3"
             vertical={false}
+            stroke="#e5e1ec"
           />
 
           <XAxis
             dataKey="month_label"
-            interval={5}
-            tick={{ fontSize: 10 }}
-            angle={-25}
+            interval="preserveStartEnd"
+            minTickGap={25}
+            tick={{
+              fontSize: 10,
+              fill: "#716b80",
+            }}
+            tickLine={false}
+            axisLine={{ stroke: "#c9c3d3" }}
+            angle={-30}
             textAnchor="end"
-            height={65}
+            height={60}
           />
 
-          <YAxis />
+          <YAxis
+            tickFormatter={formatNumber}
+            tick={{
+              fontSize: 10,
+              fill: "#716b80",
+            }}
+            tickLine={false}
+            axisLine={false}
+            width={45}
+          />
 
           <Tooltip
+            contentStyle={{
+              backgroundColor: "#ffffff",
+              border: "1px solid #e8e1f0",
+              borderRadius: "10px",
+              boxShadow: "0 4px 12px rgba(48, 35, 77, 0.10)",
+              padding: "10px 14px",
+            }}
+            labelStyle={{
+              color: "#39236c",
+              fontWeight: 700,
+              marginBottom: "5px",
+            }}
             labelFormatter={(label) => `Month: ${label}`}
             formatter={(value) => [
-              Number(value).toLocaleString("en-IN"),
+              formatNumber(value),
               "Total Applications",
             ]}
           />
@@ -66,9 +102,14 @@ function ApplicationTrendsChart({ data }) {
             dataKey="total_applications"
             name="Applications"
             stroke="#7046a5"
-            strokeWidth={3}
+            strokeWidth={2.5}
             dot={false}
-            activeDot={{ r: 6 }}
+            activeDot={{
+              r: 5,
+              stroke: "#ffffff",
+              strokeWidth: 2,
+              fill: "#7046a5",
+            }}
           />
         </LineChart>
       </ResponsiveContainer>

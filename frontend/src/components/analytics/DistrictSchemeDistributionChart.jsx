@@ -10,7 +10,17 @@ import {
 } from "recharts";
 
 function DistrictSchemeDistributionChart({ data }) {
-  const schemes = [...new Set(data.map((item) => item.scheme_code))];
+  const schemes = [
+    ...new Map(
+      data.map((item) => [
+        item.scheme_code,
+        {
+          scheme_code: item.scheme_code,
+          scheme_name: item.scheme_name,
+        },
+      ])
+    ).values(),
+  ];
 
   const districts = [...new Set(data.map((item) => item.distcode))];
 
@@ -19,14 +29,14 @@ function DistrictSchemeDistributionChart({ data }) {
       district_name: `District Code ${districtCode}`,
     };
 
-    schemes.forEach((schemeCode) => {
+    schemes.forEach((scheme) => {
       const record = data.find(
         (item) =>
           item.distcode === districtCode &&
-          item.scheme_code === schemeCode
+          item.scheme_code === scheme.scheme_code
       );
 
-      districtData[`scheme_${schemeCode}`] =
+      districtData[`scheme_${scheme.scheme_code}`] =
         record?.total_applications ?? null;
     });
 
@@ -41,7 +51,7 @@ function DistrictSchemeDistributionChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={450}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={chartData}
           margin={{ top: 20, right: 25, left: 10, bottom: 10 }}
         >
@@ -62,15 +72,15 @@ function DistrictSchemeDistributionChart({ data }) {
           />
 
           <Legend
-  wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }}
-  iconSize={10}
-/>
+            wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }}
+            iconSize={10}
+          />
 
-          {schemes.map((schemeCode, index) => (
+          {schemes.map((scheme, index) => (
             <Bar
-              key={schemeCode}
-              dataKey={`scheme_${schemeCode}`}
-              name={`Scheme ${schemeCode}`}
+              key={scheme.scheme_code}
+              dataKey={`scheme_${scheme.scheme_code}`}
+              name={scheme.scheme_name}
               fill={
                 [
                   "#269b91",

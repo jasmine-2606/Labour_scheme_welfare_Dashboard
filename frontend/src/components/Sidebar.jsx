@@ -20,7 +20,7 @@ function Sidebar() {
     <aside className="sidebar">
       <h3>MAIN MENU</h3>
 
-      <nav>
+      <nav aria-label="Main navigation">
         {menuItems.map((item) => {
           const Icon = item.icon;
 
@@ -33,7 +33,7 @@ function Sidebar() {
                 isActive ? "sidebar-link active" : "sidebar-link"
               }
             >
-              <Icon size={19} />
+              <Icon size={19} aria-hidden="true" />
               <span>{item.name}</span>
             </NavLink>
           );

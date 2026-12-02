@@ -22,7 +22,7 @@ function BenefitStatusChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={400}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={chartData}
           layout="vertical"
           margin={{ top: 10, right: 30, left: 20, bottom: 10 }}

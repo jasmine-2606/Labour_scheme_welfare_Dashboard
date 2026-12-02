@@ -9,28 +9,26 @@ import {
 } from "recharts";
 
 function SchemeAmountDistributionChart({ data }) {
-  // Suppress groups containing fewer than 20 records.
+  // Preserve privacy suppression for groups below 20 records.
   const chartData = data
     .filter((item) => item.records_with_amount >= 20)
     .map((item) => ({
       ...item,
-      scheme_label: `Scheme ${item.scheme_code}`,
+      scheme_label: item.scheme_name,
     }));
 
   const formatValue = (value) =>
-    Number(value).toLocaleString("en-IN");
+    Number(value || 0).toLocaleString("en-IN");
 
   return (
     <div className="analytics-card">
       <div className="analytics-card-header">
         <h3>Recorded Amount by Scheme</h3>
-        <p>
-          Distribution of recorded amounts across scheme codes
-        </p>
+        <p>Distribution of recorded amounts across scheme names</p>
       </div>
 
       <ResponsiveContainer width="100%" height={420}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={chartData}
           layout="vertical"
           margin={{ top: 15, right: 30, left: 30, bottom: 15 }}
@@ -48,7 +46,9 @@ function SchemeAmountDistributionChart({ data }) {
           <YAxis
             type="category"
             dataKey="scheme_label"
-            width={100}
+            width={220}
+            tick={{ fontSize: 11 }}
+            interval={0}
           />
 
           <Tooltip

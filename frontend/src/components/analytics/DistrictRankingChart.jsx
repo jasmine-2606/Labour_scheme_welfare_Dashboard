@@ -22,7 +22,7 @@ function DistrictRankingChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={400}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={chartData}
           layout="vertical"
           margin={{ top: 10, right: 25, left: 20, bottom: 10 }}

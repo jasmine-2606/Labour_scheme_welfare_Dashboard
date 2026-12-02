@@ -45,7 +45,7 @@ function DistrictBenefitStatusChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={450}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={chartData}
           margin={{ top: 20, right: 25, left: 10, bottom: 10 }}
         >
@@ -76,15 +76,19 @@ function DistrictBenefitStatusChart({ data }) {
               dataKey={`status_${statusCode}`}
               name={`Status Code ${statusCode}`}
               fill={
-                [
-                  "#269b91",
-                  "#4386c6",
-                  "#e6a23c",
-                  "#8e70c1",
-                  "#d66b78",
-                  "#5b9bd5",
-                ][index % 6]
-              }
+  [
+    "#E69F00",
+    "#56B4E9",
+    "#009E73",
+    "#F0E442",
+    "#0072B2",
+    "#D55E00",
+    "#CC79A7",
+    "#666666",
+    "#8B5CF6",
+    "#14B8A6",
+  ][index % 10]
+}
             />
           ))}
         </BarChart>

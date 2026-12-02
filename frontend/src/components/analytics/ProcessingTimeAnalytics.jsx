@@ -16,6 +16,7 @@ import {
 import {
   getProcessingTimeAnalytics,
 } from "../../services/dashboardService";
+import RetryMessage from "../RetryMessage";
 
 const CHART_COLORS = [
   "#7353ba",
@@ -30,6 +31,7 @@ function ProcessingTimeAnalytics() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     const loadAnalytics = async () => {
@@ -49,10 +51,10 @@ function ProcessingTimeAnalytics() {
     };
 
     loadAnalytics();
-  }, []);
+  }, [retryKey]);
 
   const formatNumber = (value) =>
-    Number(value).toLocaleString("en-IN");
+    value == null ? "Suppressed" : Number(value).toLocaleString("en-IN");
 
   const durationData = (analytics?.duration_distribution ?? []).map(
     (item) => ({
@@ -78,7 +80,7 @@ function ProcessingTimeAnalytics() {
     return (
       <section className="analytics-section">
         <div className="analytics-card">
-          <p>Loading processing time analytics...</p>
+          <p aria-live="polite">Loading processing time analytics...</p>
         </div>
       </section>
     );
@@ -88,7 +90,7 @@ function ProcessingTimeAnalytics() {
     return (
       <section className="analytics-section">
         <div className="analytics-card">
-          <p className="filter-error">{error}</p>
+          <RetryMessage message={error} onRetry={() => setRetryKey((key) => key + 1)} />
         </div>
       </section>
     );
@@ -131,13 +133,6 @@ function ProcessingTimeAnalytics() {
           <span>Median Duration</span>
           <strong>
             {formatNumber(analytics.median_days)} days
-          </strong>
-        </div>
-
-        <div className="status-overview-card">
-          <span>Maximum Duration</span>
-          <strong>
-            {formatNumber(analytics.maximum_days)} days
           </strong>
         </div>
 
@@ -186,8 +181,8 @@ function ProcessingTimeAnalytics() {
           </p>
         </div>
 
-        <ResponsiveContainer width="100%" height={360}>
-          <BarChart
+        {durationData.length ? <ResponsiveContainer width="100%" height={360}>
+          <BarChart accessibilityLayer
             data={durationData}
             margin={{
               top: 15,
@@ -226,7 +221,7 @@ function ProcessingTimeAnalytics() {
             />
 
           </BarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer> : <p className="chart-empty-state" role="status">No duration ranges meet the privacy threshold for this chart.</p>}
 
       </div>
 
@@ -241,8 +236,8 @@ function ProcessingTimeAnalytics() {
           </p>
         </div>
 
-        <ResponsiveContainer width="100%" height={380}>
-          <LineChart
+        {yearData.length ? <ResponsiveContainer width="100%" height={380}>
+          <LineChart accessibilityLayer
             data={yearData}
             margin={{
               top: 15,
@@ -289,7 +284,7 @@ function ProcessingTimeAnalytics() {
             />
 
           </LineChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer> : <p className="chart-empty-state" role="status">No registration years meet the privacy threshold for this chart.</p>}
 
       </div>
 

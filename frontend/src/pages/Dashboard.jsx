@@ -1,13 +1,4 @@
-import { useEffect, useState } from "react";
-
-import {
-  FileText,
-  Layers,
-  ClipboardList,
-  CheckCircle,
-  Clock,
-  TrendingUp,
-} from "lucide-react";
+import { useEffect, useState, lazy, Suspense } from "react";
 
 import {
   getDashboardSummary,
@@ -19,49 +10,97 @@ import {
   getBenefitStatusDistribution,
   getRegistrationYearDistribution,
   getApplicationTrends,
-
-  // Phase 14 APIs
   getDateAnalytics,
   getApprovalTrends,
   getVerificationTrends,
   getPaymentTrends,
   getAmountSummary,
   getSchemeAmountDistribution,
-  // Phase 15 APIs
-getDistrictRanking,
-getDistrictSchemeDistribution,
-getDistrictBenefitStatus,
-getDistrictAmountDistribution,
-getDistrictInsights,
+  getDistrictRanking,
+  getDistrictSchemeDistribution,
+  getDistrictBenefitStatus,
+  getDistrictAmountDistribution,
+  getDistrictInsights,
 } from "../services/dashboardService";
+import RetryMessage from "../components/RetryMessage";
+import ChartResult from "../components/ChartResult";
 
-import KPICard from "../components/KPICard";
+// Lazy-loaded analytics components
+const SchemeDistributionChart = lazy(
+  () => import("../components/analytics/SchemeDistributionChart")
+);
+const SubSchemeDistributionChart = lazy(
+  () => import("../components/analytics/SubSchemeDistributionChart")
+);
+const DistrictDistributionChart = lazy(
+  () => import("../components/analytics/DistrictDistributionChart")
+);
+const DistrictRankingChart = lazy(
+  () => import("../components/analytics/DistrictRankingChart")
+);
+const DistrictSchemeDistributionChart = lazy(
+  () => import("../components/analytics/DistrictSchemeDistributionChart")
+);
+const DistrictBenefitStatusChart = lazy(
+  () => import("../components/analytics/DistrictBenefitStatusChart")
+);
+const DistrictAmountDistributionChart = lazy(
+  () => import("../components/analytics/DistrictAmountDistributionChart")
+);
+const DistrictInsights = lazy(
+  () => import("../components/analytics/DistrictInsights")
+);
+const BenefitStatusChart = lazy(
+  () => import("../components/analytics/BenefitStatusChart")
+);
+const RegistrationYearChart = lazy(
+  () => import("../components/analytics/RegistrationYearChart")
+);
+const ApplicationTrendsChart = lazy(
+  () => import("../components/analytics/ApplicationTrendsChart")
+);
+const DateAnalytics = lazy(
+  () => import("../components/analytics/DateAnalytics")
+);
+const ApprovalTrendsChart = lazy(
+  () => import("../components/analytics/ApprovalTrendsChart")
+);
+const VerificationTrendsChart = lazy(
+  () => import("../components/analytics/VerificationTrendsChart")
+);
+const PaymentTrendsChart = lazy(
+  () => import("../components/analytics/PaymentTrendsChart")
+);
+const AmountSummary = lazy(
+  () => import("../components/analytics/AmountSummary")
+);
+const SchemeAmountDistributionChart = lazy(
+  () => import("../components/analytics/SchemeAmountDistributionChart")
+);
+const FilteredApplicationAnalytics = lazy(
+  () => import("../components/analytics/FilteredApplicationAnalytics")
+);
+const SchemePerformance = lazy(
+  () => import("../components/analytics/SchemePerformance")
+);
+const BenefitStatusAnalysis = lazy(
+  () => import("../components/analytics/BenefitStatusAnalysis")
+);
+const ProcessingTimeAnalytics = lazy(
+  () => import("../components/analytics/ProcessingTimeAnalytics")
+);
+const AdvancedInsights = lazy(
+  () => import("../components/analytics/AdvancedInsights")
+);
 
-import SchemeDistributionChart from "../components/analytics/SchemeDistributionChart";
-import SubSchemeDistributionChart from "../components/analytics/SubSchemeDistributionChart";
-import DistrictDistributionChart from "../components/analytics/DistrictDistributionChart";
-// Phase 15: District Analytics Components
-import DistrictRankingChart from "../components/analytics/DistrictRankingChart";
-import DistrictSchemeDistributionChart from "../components/analytics/DistrictSchemeDistributionChart";
-import DistrictBenefitStatusChart from "../components/analytics/DistrictBenefitStatusChart";
-import DistrictAmountDistributionChart from "../components/analytics/DistrictAmountDistributionChart";
-import DistrictInsights from "../components/analytics/DistrictInsights";
-import BenefitStatusChart from "../components/analytics/BenefitStatusChart";
-import RegistrationYearChart from "../components/analytics/RegistrationYearChart";
-import ApplicationTrendsChart from "../components/analytics/ApplicationTrendsChart";
-import DateAnalytics from "../components/analytics/DateAnalytics";
-import ApprovalTrendsChart from "../components/analytics/ApprovalTrendsChart";
-import VerificationTrendsChart from "../components/analytics/VerificationTrendsChart";
-import PaymentTrendsChart from "../components/analytics/PaymentTrendsChart";
-import AmountSummary from "../components/analytics/AmountSummary";
-import SchemeAmountDistributionChart from "../components/analytics/SchemeAmountDistributionChart";
-import FilteredApplicationAnalytics from "../components/analytics/FilteredApplicationAnalytics";
-import SchemePerformance from "../components/analytics/SchemePerformance";
-import BenefitStatusAnalysis from "../components/analytics/BenefitStatusAnalysis";
-// Phase 19: Application Processing Time Analysis
-import ProcessingTimeAnalytics from "../components/analytics/ProcessingTimeAnalytics";
-// Phase 20: Advanced Insights
-import AdvancedInsights from "../components/analytics/AdvancedInsights";
+// Reusable loading fallback for analytics sections
+function AnalyticsLoading() {
+  return (
+    <div className="analytics-loading" role="status">
+      Loading analytics...
+    </div>
+  );
+}
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -81,19 +120,39 @@ function Dashboard() {
   const [paymentTrendsData, setPaymentTrendsData] = useState(null);
   const [amountSummary, setAmountSummary] = useState(null);
   const [schemeAmountData, setSchemeAmountData] = useState([]);
+
   // Phase 15 district analytics states
-const [districtRankingData, setDistrictRankingData] = useState([]);
-const [districtSchemeData, setDistrictSchemeData] = useState([]);
-const [districtBenefitStatusData, setDistrictBenefitStatusData] = useState([]);
-const [districtAmountData, setDistrictAmountData] = useState([]);
-const [districtInsights, setDistrictInsights] = useState(null);
+  const [districtRankingData, setDistrictRankingData] = useState([]);
+  const [districtSchemeData, setDistrictSchemeData] = useState([]);
+  const [districtBenefitStatusData, setDistrictBenefitStatusData] = useState([]);
+  const [districtAmountData, setDistrictAmountData] = useState([]);
+  const [districtInsights, setDistrictInsights] = useState(null);
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [errors, setErrors] = useState([]);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
+        const requests = [
+          getDashboardSummary(), getSchemeDistribution(), getSchemes(),
+          getSubSchemeDistribution(), getSubSchemes(), getDistrictDistribution(),
+          getBenefitStatusDistribution(), getRegistrationYearDistribution(),
+          getApplicationTrends(), getDateAnalytics(), getApprovalTrends(),
+          getVerificationTrends(), getPaymentTrends(), getAmountSummary(),
+          getSchemeAmountDistribution(), getDistrictRanking(),
+          getDistrictSchemeDistribution(), getDistrictBenefitStatus(),
+          getDistrictAmountDistribution(), getDistrictInsights(),
+        ];
+        const results = await Promise.allSettled(requests);
+        const failed = results.flatMap((result, index) => {
+          if (result.status === "fulfilled") return [];
+          console.error("Dashboard API Error:", result.reason);
+          return [["summary", "scheme distribution", "scheme lookup", "subscheme distribution", "subscheme lookup", "district distribution", "benefit status", "registration year", "application trends", "date coverage", "approval trends", "verification trends", "payment trends", "amount summary", "scheme amounts", "district ranking", "district scheme comparison", "district benefit status", "district amounts", "district insights"][index]];
+        });
+        setErrors(failed);
+        const responses = results.map((result) => result.status === "fulfilled" ? result.value : { data: {} });
         const [
           summaryResponse,
           distributionResponse,
@@ -104,53 +163,25 @@ const [districtInsights, setDistrictInsights] = useState(null);
           benefitStatusResponse,
           registrationYearResponse,
           applicationTrendsResponse,
-
-          // Phase 14 responses
           dateAnalyticsResponse,
           approvalTrendsResponse,
           verificationTrendsResponse,
           paymentTrendsResponse,
           amountSummaryResponse,
           schemeAmountResponse,
-          // Phase 15 responses
           districtRankingResponse,
           districtSchemeResponse,
           districtBenefitStatusResponse,
           districtAmountResponse,
           districtInsightsResponse,
-        ] = await Promise.all([
-          getDashboardSummary(),
-          getSchemeDistribution(),
-          getSchemes(),
-          getSubSchemeDistribution(),
-          getSubSchemes(),
-          getDistrictDistribution(),
-          getBenefitStatusDistribution(),
-          getRegistrationYearDistribution(),
-          getApplicationTrends(),
+        ] = responses;
 
-          // Phase 14 API requests
-          getDateAnalytics(),
-          getApprovalTrends(),
-          getVerificationTrends(),
-          getPaymentTrends(),
-          getAmountSummary(),
-          getSchemeAmountDistribution(),
-          // Phase 15 API requests
-          getDistrictRanking(),
-          getDistrictSchemeDistribution(),
-          getDistrictBenefitStatus(),
-          getDistrictAmountDistribution(),
-          getDistrictInsights(),
-        ]);
-
-        setSummary(summaryResponse.data);
+        setSummary(results[0].status === "fulfilled" ? summaryResponse.data : null);
 
         // Scheme distribution
-        const schemeDistribution =
-          distributionResponse.data.scheme_distribution;
+        const schemeDistribution = distributionResponse.data.scheme_distribution || [];
 
-        const schemes = schemesResponse.data.results;
+        const schemes = schemesResponse.data.results || [];
 
         const mappedSchemeData = schemeDistribution.map((item) => {
           const scheme = schemes.find(
@@ -167,10 +198,9 @@ const [districtInsights, setDistrictInsights] = useState(null);
         setSchemeData(mappedSchemeData);
 
         // Subscheme distribution
-        const subSchemeDistribution =
-          subDistributionResponse.data.subscheme_distribution;
+        const subSchemeDistribution = subDistributionResponse.data.subscheme_distribution || [];
 
-        const subSchemes = subSchemesResponse.data.results;
+        const subSchemes = subSchemesResponse.data.results || [];
 
         const mappedSubSchemeData = subSchemeDistribution.map((item) => {
           const subScheme = subSchemes.find(
@@ -183,7 +213,6 @@ const [districtInsights, setDistrictInsights] = useState(null);
             subscheme_name:
               subScheme?.subscheme_desc ||
               `Scheme ${item.scheme_code} - Subscheme ${item.subscheme_code}`,
-
             total_applications: item.total_applications,
           };
         });
@@ -192,22 +221,22 @@ const [districtInsights, setDistrictInsights] = useState(null);
 
         // District distribution
         setDistrictData(
-          districtResponse.data.district_distribution
+          districtResponse.data.district_distribution || []
         );
 
         // Benefit status distribution
         setBenefitStatusData(
-          benefitStatusResponse.data.status_distribution
+          benefitStatusResponse.data.status_distribution || []
         );
 
         // Registration year distribution
         setRegistrationYearData(
-          registrationYearResponse.data.year_distribution
+          registrationYearResponse.data.year_distribution || []
         );
 
         // Monthly application trends
         const mappedApplicationTrendsData =
-          applicationTrendsResponse.data.application_trends
+          (applicationTrendsResponse.data.application_trends || [])
             .map((item) => ({
               ...item,
               applied_year: item.applied_date__year,
@@ -221,81 +250,81 @@ const [districtInsights, setDistrictInsights] = useState(null);
 
         setApplicationTrendsData(mappedApplicationTrendsData);
 
-        // ==================================
-        // PHASE 14: ADVANCED ANALYTICS
-        // ==================================
-
-        // Date analytics
+        // Phase 14: Advanced analytics
         setDateAnalytics(dateAnalyticsResponse.data);
 
-        // Approval trends
         setApprovalTrendsData(
-          approvalTrendsResponse.data.approval_trends
+          approvalTrendsResponse.data.approval_trends || []
         );
 
-        // Verification trends
         setVerificationTrendsData(
-          verificationTrendsResponse.data.verification_trends
+          verificationTrendsResponse.data.verification_trends || []
         );
 
-        // Payment trends
         setPaymentTrendsData(paymentTrendsResponse.data);
 
-        // Amount summary
         setAmountSummary(
           amountSummaryResponse.data.amount_summary
         );
 
-        // Scheme amount distribution
-        setSchemeAmountData(
-          schemeAmountResponse.data.scheme_amount_distribution
+        // Map actual scheme descriptions to recorded amount distribution
+const mappedSchemeAmountData =
+  (schemeAmountResponse.data.scheme_amount_distribution || []).map((item) => {
+    const scheme = schemes.find(
+      (s) => s.scheme_code === item.scheme_code
+    );
+
+    return {
+      ...item,
+      scheme_name:
+        scheme?.scheme_desc || `Scheme ${item.scheme_code}`,
+    };
+  });
+
+setSchemeAmountData(mappedSchemeAmountData);
+
+        // Phase 15: District analytics
+        setDistrictRankingData(
+          districtRankingResponse.data.district_ranking || []
         );
-        // ==================================
-// PHASE 15: DISTRICT ANALYTICS
-// ==================================
 
-// District ranking
-setDistrictRankingData(
-  districtRankingResponse.data.district_ranking
-);
+        // Map actual scheme descriptions to district-wise scheme distribution
+const mappedDistrictSchemeData =
+  (districtSchemeResponse.data.district_scheme_distribution || []).map((item) => {
+    const scheme = schemes.find(
+      (s) => s.scheme_code === item.scheme_code
+    );
 
-// District-wise scheme distribution
-setDistrictSchemeData(
-  districtSchemeResponse.data.district_scheme_distribution
-);
+    return {
+      ...item,
+      scheme_name:
+        scheme?.scheme_desc || `Scheme ${item.scheme_code}`,
+    };
+  });
 
-// District-wise benefit status
-setDistrictBenefitStatusData(
-  districtBenefitStatusResponse.data.district_benefit_status
-);
+setDistrictSchemeData(mappedDistrictSchemeData);
 
-// District-wise recorded amount distribution
-setDistrictAmountData(
-  districtAmountResponse.data.district_amount_distribution
-);
+        setDistrictBenefitStatusData(
+          districtBenefitStatusResponse.data.district_benefit_status || []
+        );
 
-// District insights
-setDistrictInsights(
-  districtInsightsResponse.data.district_insights
-);
+        setDistrictAmountData(
+          districtAmountResponse.data.district_amount_distribution || []
+        );
 
-      } catch (err) {
-        setError("Unable to connect to the Django backend.");
-        console.error("Dashboard API Error:", err);
+        setDistrictInsights(
+          districtInsightsResponse.data.district_insights
+        );
       } finally {
         setLoading(false);
       }
     };
 
     fetchDashboardData();
-  }, []);
+  }, [retryKey]);
 
   if (loading) {
-    return <h2>Loading dashboard...</h2>;
-  }
-
-  if (error) {
-    return <h2>{error}</h2>;
+    return <div className="dashboard-content"><div className="analytics-loading" role="status" aria-live="polite">Loading analytics...</div></div>;
   }
 
   // Find the record with the highest application count
@@ -340,390 +369,155 @@ setDistrictInsights(
       ).toLocaleString("en-IN", { month: "long" })
     : "N/A";
 
-  // KPI cards
-  const kpiData = [
-    {
-      title: "Total Applications",
-      value: summary.total_applications.toLocaleString("en-IN"),
-      icon: FileText,
-      color: "purple",
-      description: "Total registered applications",
-    },
-    {
-      title: "Total Schemes",
-      value: summary.total_schemes,
-      icon: Layers,
-      color: "blue",
-      description: "Available welfare schemes",
-    },
-    {
-      title: "Total Subschemes",
-      value: summary.total_subschemes,
-      icon: ClipboardList,
-      color: "orange",
-      description: "Available subschemes",
-    },
-    {
-      title: "Approved Applications",
-      value: summary.approved_applications.toLocaleString("en-IN"),
-      icon: CheckCircle,
-      color: "green",
-      description: "Applications with approval dates",
-    },
-    {
-      title: "Pending Applications",
-      value: summary.pending_applications.toLocaleString("en-IN"),
-      icon: Clock,
-      color: "red",
-      description: "Applications without approval dates",
-    },
-    {
-      title: "Approval Rate",
-      value: `${summary.approval_rate}%`,
-      icon: TrendingUp,
-      color: "teal",
-      description: "Overall approval rate",
-    },
-  ];
-
   return (
     <div className="dashboard-content">
-
-      {/* Dashboard Heading */}
       <div className="dashboard-heading">
-        <h1>Labour Welfare Schemes Dashboard</h1>
-        <p>Overview of labour welfare schemes and applications</p>
+        <h1>Analytics</h1>
+        <p>Detailed trends, comparisons, and insights for Telangana labour welfare schemes</p>
       </div>
 
-      {/* KPI Section */}
-      <section className="kpi-section">
-        <div className="section-heading">
-          <h2>Dashboard Overview</h2>
-          <span>Key Performance Indicators</span>
-        </div>
+      {errors.length > 0 && <RetryMessage message={`Some analytics could not be loaded: ${errors.join(", ")}. Available sections remain usable.`} onRetry={() => setRetryKey((key) => key + 1)} />}
 
-        <div className="kpi-grid">
-          {kpiData.map((item) => (
-            <KPICard key={item.title} {...item} />
-          ))}
-        </div>
-      </section>
+      <div className="analytics-scope-note" role="note">
+        <strong>Reading these charts:</strong> the Application Analysis and Benefit Status Analysis panels have their own filters; other charts show unfiltered aggregate data. District and benefit-status values are source codes where descriptive labels are not provided. Recorded amounts are source values and do not confirm a payment or benefit received.
+      </div>
 
-      {/* Phase 14: Date Analytics */}
-      <section className="analytics-section">
-        <div className="section-heading">
-          <h2>Date Analytics</h2>
-          <span>
-            Availability of important application and processing dates
-          </span>
-        </div>
-
-        <DateAnalytics data={dateAnalytics} />
-      </section>
-
-      {/* Phase 14: Approval Trends */}
-      <section className="analytics-section">
-        <div className="section-heading">
-          <h2>Approval Trends</h2>
-          <span>Monthly records grouped by approval date</span>
-        </div>
-
-        <div className="analytics-grid">
-          <ApprovalTrendsChart data={approvalTrendsData} />
-        </div>
-      </section>
-
-      {/* Phase 14: Verification Trends */}
+      <section className="analytics-page-group" id="analytics-applications">
+        <div className="section-heading"><h2>Applications</h2><span>Application volume, date coverage, and filterable application summaries</span></div>
         <section className="analytics-section">
-        <div className="section-heading">
-            <h2>Verification Trends</h2>
-            <span>Monthly records grouped by verification date</span>
-        </div>
-
-        <div className="analytics-grid">
-            <VerificationTrendsChart data={verificationTrendsData} />
-        </div>
+          <div className="section-heading"><h3>Application Trends</h3><span>Monthly application totals across the full dataset</span></div>
+          <div className="analytics-grid"><ChartResult data={applicationTrendsData}><Suspense fallback={<AnalyticsLoading />}><ApplicationTrendsChart data={applicationTrendsData} /></Suspense></ChartResult></div>
         </section>
-        {/* Phase 14: Payment Trends */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>Payment Trends</h2>
-    <span>Monthly trends across two separate payment date fields</span>
-  </div>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Date Coverage</h3><span>Availability of application, verification, approval, and payment dates</span></div>
+          <ChartResult data={dateAnalytics}><Suspense fallback={<AnalyticsLoading />}><DateAnalytics data={dateAnalytics} /></Suspense></ChartResult>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Approval Trends</h3><span>Monthly records grouped by approval date</span></div>
+          <div className="analytics-grid"><ChartResult data={approvalTrendsData}><Suspense fallback={<AnalyticsLoading />}><ApprovalTrendsChart data={approvalTrendsData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Verification Trends</h3><span>Monthly records grouped by verification date</span></div>
+          <div className="analytics-grid"><ChartResult data={verificationTrendsData}><Suspense fallback={<AnalyticsLoading />}><VerificationTrendsChart data={verificationTrendsData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Registration Year</h3><span>Application records by recorded registration year</span></div>
+          <div className="analytics-grid"><ChartResult data={registrationYearData}><Suspense fallback={<AnalyticsLoading />}><RegistrationYearChart data={registrationYearData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Interactive Application Analysis</h3><span>Filters in this panel apply to its result cards and charts only</span></div>
+          <Suspense fallback={<AnalyticsLoading />}><FilteredApplicationAnalytics /></Suspense>
+        </section>
+      </section>
 
-  <PaymentTrendsChart data={paymentTrendsData} />
-</section>
-{/* Phase 14: Recorded Amount Summary */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>Recorded Amount Summary</h2>
-    <span>Overview of recorded amount values across available records</span>
-  </div>
+      <section className="analytics-page-group" id="analytics-schemes">
+        <div className="section-heading"><h2>Schemes</h2><span>Scheme and subscheme application distribution and comparisons</span></div>
+        <section className="analytics-section">
+          <div className="analytics-grid"><ChartResult data={schemeData}><Suspense fallback={<AnalyticsLoading />}><SchemeDistributionChart data={schemeData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="analytics-grid"><ChartResult data={subSchemeData}><Suspense fallback={<AnalyticsLoading />}><SubSchemeDistributionChart data={subSchemeData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Scheme Performance</h3><span>Detailed comparisons; the component preserves its source suppression threshold</span></div>
+          <Suspense fallback={<AnalyticsLoading />}><SchemePerformance /></Suspense>
+        </section>
+      </section>
 
-  <AmountSummary data={amountSummary} />
-</section>
-{/* Phase 14: Scheme Amount Distribution */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>Scheme Amount Distribution</h2>
-    <span>Recorded amount distribution across different scheme codes</span>
-  </div>
+      <section className="analytics-page-group" id="analytics-districts">
+        <div className="section-heading"><h2>Districts</h2><span>District-level application distribution and comparisons</span></div>
+        <section className="analytics-section">
+          <div className="analytics-grid"><ChartResult data={districtData}><Suspense fallback={<AnalyticsLoading />}><DistrictDistributionChart data={districtData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>District Insights</h3><span>District codes are retained as provided by the source</span></div>
+          <ChartResult data={districtInsights}><Suspense fallback={<AnalyticsLoading />}><DistrictInsights data={districtInsights} /></Suspense></ChartResult>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>District Application Ranking</h3><span>Districts ranked by total applications</span></div>
+          <div className="analytics-grid"><ChartResult data={districtRankingData}><Suspense fallback={<AnalyticsLoading />}><DistrictRankingChart data={districtRankingData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>District-wise Scheme Distribution</h3><span>Scheme application totals by district</span></div>
+          <div className="analytics-grid"><ChartResult data={districtSchemeData}><Suspense fallback={<AnalyticsLoading />}><DistrictSchemeDistributionChart data={districtSchemeData} /></Suspense></ChartResult></div>
+        </section>
+      </section>
 
-  <div className="analytics-grid">
-    <SchemeAmountDistributionChart data={schemeAmountData} />
-  </div>
-</section>
+      <section className="analytics-page-group" id="analytics-benefit-status">
+        <div className="section-heading"><h2>Benefit Status</h2><span>Status codes retain their raw source meanings</span></div>
+        <section className="analytics-section">
+          <div className="analytics-grid"><ChartResult data={benefitStatusData}><Suspense fallback={<AnalyticsLoading />}><BenefitStatusChart data={benefitStatusData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>District-wise Benefit Status</h3><span>Counts grouped by district and raw benefit-status code</span></div>
+          <ChartResult data={districtBenefitStatusData}><Suspense fallback={<AnalyticsLoading />}><DistrictBenefitStatusChart data={districtBenefitStatusData} /></Suspense></ChartResult>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Interactive Benefit Status Analysis</h3><span>Filters in this panel affect this analysis only</span></div>
+          <Suspense fallback={<AnalyticsLoading />}><BenefitStatusAnalysis /></Suspense>
+        </section>
+      </section>
 
-      {/* Analytics Insights */}
-      <section className="analytics-section">
-        <div className="section-heading">
-          <h2>Analytics Insights</h2>
-          <span>Key findings from application data</span>
-        </div>
+      <section className="analytics-page-group" id="analytics-financial">
+        <div className="section-heading"><h2>Financial Data</h2><span>Recorded source amounts and payment-date activity</span></div>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Payment Trends</h3><span>Monthly counts across the two recorded payment date fields</span></div>
+          <ChartResult data={paymentTrendsData}><Suspense fallback={<AnalyticsLoading />}><PaymentTrendsChart data={paymentTrendsData} /></Suspense></ChartResult>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Recorded Amount Summary</h3><span>Summary of amount values present in source records</span></div>
+          <ChartResult data={amountSummary}><Suspense fallback={<AnalyticsLoading />}><AmountSummary data={amountSummary} /></Suspense></ChartResult>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>Scheme Amount Distribution</h3><span>Recorded amount totals by scheme</span></div>
+          <div className="analytics-grid"><ChartResult data={schemeAmountData}><Suspense fallback={<AnalyticsLoading />}><SchemeAmountDistributionChart data={schemeAmountData} /></Suspense></ChartResult></div>
+        </section>
+        <section className="analytics-section">
+          <div className="section-heading"><h3>District-wise Recorded Amount</h3><span>Recorded amount distribution across districts</span></div>
+          <ChartResult data={districtAmountData}><Suspense fallback={<AnalyticsLoading />}><DistrictAmountDistributionChart data={districtAmountData} /></Suspense></ChartResult>
+        </section>
+      </section>
 
+      <section className="analytics-page-group" id="analytics-processing-time">
+        <div className="section-heading"><h2>Processing Time</h2><span>Processing intervals derived from available application dates</span></div>
+        <Suspense fallback={<AnalyticsLoading />}><ProcessingTimeAnalytics /></Suspense>
+      </section>
+
+      <section className="analytics-page-group" id="analytics-advanced-insights">
+        <div className="section-heading"><h2>Advanced Insights</h2><span>Derived indicators built from the existing aggregate data</span></div>
         <div className="insights-grid">
-
           <div className="insight-card">
-            <p className="insight-label">Highest Application Scheme</p>
-            <h3>{highestScheme?.scheme_name || "N/A"}</h3>
-            <span>
-              {highestScheme
-                ? `${highestScheme.total_applications.toLocaleString("en-IN")} applications`
-                : "No data available"}
-            </span>
+            <p className="insight-label">Highest Application Scheme</p><h3>{highestScheme?.scheme_name || "N/A"}</h3>
+            <span>{highestScheme ? `${highestScheme.total_applications.toLocaleString("en-IN")} applications` : "No data available"}</span>
           </div>
-
           <div className="insight-card">
-            <p className="insight-label">Highest Application District</p>
-            <h3>
-              {highestDistrict
-                ? `District Code ${highestDistrict.distcode}`
-                : "N/A"}
-            </h3>
-            <span>
-              {highestDistrict
-                ? `${highestDistrict.total_applications.toLocaleString("en-IN")} applications`
-                : "No data available"}
-            </span>
+            <p className="insight-label">Highest Application District</p><h3>{highestDistrict ? `District Code ${highestDistrict.distcode}` : "N/A"}</h3>
+            <span>{highestDistrict ? `${highestDistrict.total_applications.toLocaleString("en-IN")} applications` : "No data available"}</span>
           </div>
-
           <div className="insight-card">
-            <p className="insight-label">Most Common Benefit Status</p>
-            <h3>
-              {highestBenefitStatus
-                ? `Status Code ${highestBenefitStatus.benefit_status}`
-                : "N/A"}
-            </h3>
-            <span>
-              {highestBenefitStatus
-                ? `${highestBenefitStatus.total_applications.toLocaleString("en-IN")} applications`
-                : "No data available"}
-            </span>
+            <p className="insight-label">Most Common Benefit Status</p><h3>{highestBenefitStatus ? `Status code ${highestBenefitStatus.benefit_status}` : "N/A"}</h3>
+            <span>{highestBenefitStatus ? `${highestBenefitStatus.total_applications.toLocaleString("en-IN")} applications` : "No data available"}</span>
           </div>
-
           <div className="insight-card">
-            <p className="insight-label">Highest Registration Year</p>
-            <h3>{highestRegistrationYear?.reg_year || "N/A"}</h3>
-            <span>
-              {highestRegistrationYear
-                ? `${highestRegistrationYear.total_applications.toLocaleString("en-IN")} applications`
-                : "No data available"}
-            </span>
+            <p className="insight-label">Highest Registration Year</p><h3>{highestRegistrationYear?.reg_year || "N/A"}</h3>
+            <span>{highestRegistrationYear ? `${highestRegistrationYear.total_applications.toLocaleString("en-IN")} applications` : "No data available"}</span>
           </div>
-
           <div className="insight-card">
-            <p className="insight-label">Peak Application Month</p>
-            <h3>
-              {peakApplicationMonth
-                ? `${monthName} ${peakApplicationMonth.applied_year}`
-                : "N/A"}
-            </h3>
-            <span>
-              {peakApplicationMonth
-                ? `${peakApplicationMonth.total_applications.toLocaleString("en-IN")} applications`
-                : "No data available"}
-            </span>
+            <p className="insight-label">Peak Application Month</p><h3>{peakApplicationMonth ? `${monthName} ${peakApplicationMonth.applied_year}` : "N/A"}</h3>
+            <span>{peakApplicationMonth ? `${peakApplicationMonth.total_applications.toLocaleString("en-IN")} applications` : "No data available"}</span>
           </div>
-
         </div>
+        <Suspense fallback={<AnalyticsLoading />}>
+          <AdvancedInsights
+            summary={summary}
+            schemeData={schemeData}
+            registrationYearData={registrationYearData}
+            applicationTrendsData={applicationTrendsData}
+            amountSummary={amountSummary}
+          />
+        </Suspense>
       </section>
-
-      {/* Scheme Analytics */}
-      <section className="analytics-section">
-        <div className="section-heading">
-          <h2>Scheme Analytics</h2>
-          <span>Application distribution by scheme</span>
-        </div>
-
-        <div className="analytics-grid">
-          <SchemeDistributionChart data={schemeData} />
-        </div>
-      </section>
-
-      {/* Subscheme Analytics */}
-      <section className="analytics-section">
-        <div className="section-heading">
-          <h2>Subscheme Analytics</h2>
-          <span>Application distribution by subscheme</span>
-        </div>
-
-        <div className="analytics-grid">
-          <SubSchemeDistributionChart data={subSchemeData} />
-        </div>
-      </section>
-
-      {/* District and Benefit Status Analytics */}
-<div className="analytics-grid two-column">
-
-  <section className="analytics-section">
-    <div className="section-heading">
-      <h2>District Analytics</h2>
-      <span>Application distribution by district</span>
     </div>
-
-    <div className="analytics-grid">
-      <DistrictDistributionChart data={districtData} />
-    </div>
-  </section>
-
-  <section className="analytics-section">
-    <div className="section-heading">
-      <h2>Benefit Status Analytics</h2>
-      <span>Application distribution by benefit status code</span>
-    </div>
-
-    <div className="analytics-grid">
-      <BenefitStatusChart data={benefitStatusData} />
-    </div>
-  </section>
-
-</div>
-
-{/* ================================== */}
-{/* PHASE 15: DISTRICT ANALYTICS */}
-{/* ================================== */}
-
-{/* District Insights */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>District Insights</h2>
-    <span>Key findings from district-level application data</span>
-  </div>
-
-  <DistrictInsights data={districtInsights} />
-</section>
-
-{/* District Application Ranking */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>District Application Ranking</h2>
-    <span>Districts ranked by total applications</span>
-  </div>
-
-  <div className="analytics-grid">
-    <DistrictRankingChart data={districtRankingData} />
-  </div>
-</section>
-
-{/* District-wise Scheme Distribution */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>District-wise Scheme Distribution</h2>
-    <span>Comparison of scheme applications across districts</span>
-  </div>
-
-  <div className="analytics-grid">
-    <DistrictSchemeDistributionChart data={districtSchemeData} />
-  </div>
-</section>
-
-{/* District-wise Benefit Status */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>District-wise Benefit Status</h2>
-    <span>Comparison of benefit status codes across districts</span>
-  </div>
-
-  <div className="analytics-grid">
-    <DistrictBenefitStatusChart data={districtBenefitStatusData} />
-  </div>
-</section>
-
-{/* District-wise Recorded Amount */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>District-wise Recorded Amount</h2>
-    <span>Recorded amount distribution across districts</span>
-  </div>
-
-  <div className="analytics-grid">
-    <DistrictAmountDistributionChart data={districtAmountData} />
-  </div>
-</section>
-{/* Registration Year Analytics */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>Registration Year Analytics</h2>
-    <span>Application distribution across registration years</span>
-  </div>
-
-  <div className="analytics-grid">
-    <RegistrationYearChart data={registrationYearData} />
-  </div>
-</section>
-
-{/* Application Trends */}
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>Application Trends</h2>
-    <span>Monthly application trends over time</span>
-  </div>
-
-  <div className="analytics-grid">
-    <ApplicationTrendsChart data={applicationTrendsData} />
-  </div>
-</section>
-{/* ================================== */}
-{/* PHASE 16: INTERACTIVE ANALYTICS */}
-{/* ================================== */}
-
-<FilteredApplicationAnalytics />
-
-{/* ================================== */}
-{/* PHASE 17: SCHEME PERFORMANCE */}
-{/* ================================== */}
-
-<section className="analytics-section">
-  <div className="section-heading">
-    <h2>Scheme Performance & Comparison</h2>
-    <span>
-      Detailed comparison of scheme applications and recorded amounts
-    </span>
-  </div>
-
-        <SchemePerformance />
-    </section>
-
-    {/* ================================== */}
-    {/* PHASE 18: BENEFIT STATUS ANALYSIS */}
-    {/* ================================== */}
-
-    <BenefitStatusAnalysis />
-    {/* ================================== */}
-{/* PHASE 19: PROCESSING TIME ANALYSIS */}
-{/* ================================== */}
-
-<ProcessingTimeAnalytics />
-{/* Phase 20: Advanced Insights & Recommendations */}
-<AdvancedInsights
-  summary={summary}
-  schemeData={schemeData}
-  registrationYearData={registrationYearData}
-  applicationTrendsData={applicationTrendsData}
-  amountSummary={amountSummary}
-/>
-
-  </div>
   );
 }
 

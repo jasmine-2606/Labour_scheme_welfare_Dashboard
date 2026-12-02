@@ -2,15 +2,13 @@ import {
   Database,
   Calculator,
   TrendingUp,
-  ArrowDown,
-  ArrowUp,
 } from "lucide-react";
 
 function AmountSummary({ data }) {
   if (!data) return null;
 
   const formatValue = (value) =>
-    Number(value || 0).toLocaleString("en-IN", {
+    value == null ? "Suppressed" : Number(value).toLocaleString("en-IN", {
       maximumFractionDigits: 2,
     });
 
@@ -20,35 +18,26 @@ function AmountSummary({ data }) {
       value: data.records_with_amount,
       icon: Database,
       color: "purple",
+      description: "Count shown only when both amount groups meet the minimum",
     },
     {
       title: "Total Recorded Amount",
       value: data.total_recorded_amount,
       icon: TrendingUp,
       color: "blue",
+      description: "Shown only when the amount cohort and complement both meet 20",
     },
     {
       title: "Average Recorded Amount",
       value: data.average_recorded_amount,
       icon: Calculator,
       color: "orange",
-    },
-    {
-      title: "Minimum Recorded Amount",
-      value: data.minimum_recorded_amount,
-      icon: ArrowDown,
-      color: "teal",
-    },
-    {
-      title: "Maximum Recorded Amount",
-      value: data.maximum_recorded_amount,
-      icon: ArrowUp,
-      color: "green",
+      description: "Shown only when the amount cohort and complement both meet 20",
     },
   ];
 
   return (
-    <div className="kpi-grid">
+    <div className="kpi-grid amount-summary-grid">
       {summaryCards.map((item) => {
         const Icon = item.icon;
 
@@ -62,9 +51,7 @@ function AmountSummary({ data }) {
                   {formatValue(item.value)}
                 </h2>
 
-                <span className="kpi-description">
-                  Based on available records
-                </span>
+                <span className="kpi-description">{item.description}</span>
               </div>
 
               <div className={`kpi-icon ${item.color}`}>

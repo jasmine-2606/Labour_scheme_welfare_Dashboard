@@ -17,7 +17,7 @@ function RegistrationYearChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={380}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={data}
           margin={{ top: 15, right: 20, left: 10, bottom: 15 }}
         >

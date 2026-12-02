@@ -1,4 +1,9 @@
 from rest_framework.test import APITestCase
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
+from .models import WorkerSchemeRecord
+from .privacy import MIN_PUBLIC_GROUP_SIZE
 
 
 class Phase14AnalyticsAPITests(APITestCase):
@@ -70,12 +75,13 @@ class Phase14AnalyticsAPITests(APITestCase):
             "records_with_amount",
             "total_recorded_amount",
             "average_recorded_amount",
-            "minimum_recorded_amount",
-            "maximum_recorded_amount",
         ]
 
         for key in expected_keys:
             self.assertIn(key, summary)
+
+        self.assertNotIn("minimum_recorded_amount", summary)
+        self.assertNotIn("maximum_recorded_amount", summary)
 
     def test_scheme_amount_distribution_api(self):
         response = self.client.get(
@@ -191,3 +197,132 @@ class Phase15DistrictAnalyticsAPITests(APITestCase):
 
         for key in expected_keys:
             self.assertIn(key, insights)
+
+
+class PublicAggregatePrivacyTests(APITestCase):
+    def create_record(self, index, scheme_code=701, amount=None, approved=False):
+        return WorkerSchemeRecord.objects.create(
+            worker_id=f"test-worker-{index}",
+            application_no=f"test-application-{index}",
+            scheme_code=scheme_code,
+            subscheme_code=1,
+            amount=amount,
+            station="test station",
+            alocode="test-office",
+            reg_year=2020,
+            benefit_status=1,
+            trno=f"transaction-{index}",
+            claim_data_details="test claim details",
+            applied_date=date(2020, 1, 1),
+            approved_date=datetime(2020, 1, 2, tzinfo=timezone.utc) if approved else None,
+            distcode=1,
+            created_dt=datetime(2020, 1, 1, tzinfo=timezone.utc),
+            bdrn_number=0,
+        )
+
+    def test_scheme_distribution_suppresses_group_of_19(self):
+        self.assertEqual(MIN_PUBLIC_GROUP_SIZE, 20)
+        for index in range(19):
+            self.create_record(index, scheme_code=701)
+
+        response = self.client.get("/api/scheme-distribution/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["scheme_distribution"], [])
+
+    def test_scheme_distribution_includes_group_of_20(self):
+        self.assertEqual(MIN_PUBLIC_GROUP_SIZE, 20)
+        for index in range(20):
+            self.create_record(index, scheme_code=702)
+
+        response = self.client.get("/api/scheme-distribution/")
+
+        self.assertEqual(response.status_code, 200)
+        rows = response.json()["scheme_distribution"]
+        self.assertEqual(rows, [{"scheme_code": 702, "total_applications": 20}])
+
+    def test_scheme_distribution_applies_complementary_suppression(self):
+        for index in range(19):
+            self.create_record(index, scheme_code=707)
+        for index in range(20):
+            self.create_record(index + 19, scheme_code=708)
+
+        response = self.client.get("/api/scheme-distribution/")
+
+        self.assertEqual(response.status_code, 200)
+        # Releasing the 20 group alongside a known 19-record residual would
+        # reveal the suppressed group by subtraction, so both stay hidden.
+        self.assertEqual(response.json()["scheme_distribution"], [])
+
+    def test_filtered_cohort_total_is_suppressed_below_20(self):
+        for index in range(19):
+            self.create_record(index, scheme_code=703)
+
+        filters = {
+            "scheme_code": 703,
+            "subscheme_code": 1,
+            "distcode": 1,
+            "reg_year": 2020,
+            "benefit_status": 1,
+        }
+        response = self.client.get("/api/filtered-application-analytics/", filters)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["total_applications"])
+        self.assertEqual(response.json()["scheme_distribution"], [])
+
+        self.create_record(19, scheme_code=703)
+        response = self.client.get("/api/filtered-application-analytics/", filters)
+        self.assertEqual(response.json()["total_applications"], MIN_PUBLIC_GROUP_SIZE)
+        self.assertEqual(response.json()["scheme_distribution"][0]["total_applications"], MIN_PUBLIC_GROUP_SIZE)
+
+    def test_dashboard_summary_suppresses_small_status_partition(self):
+        for index in range(19):
+            self.create_record(index, scheme_code=704, approved=True)
+        self.create_record(19, scheme_code=704, approved=False)
+
+        response = self.client.get("/api/dashboard-summary/")
+        self.assertEqual(response.status_code, 200)
+        summary = response.json()
+        self.assertEqual(summary["total_applications"], MIN_PUBLIC_GROUP_SIZE)
+        self.assertIsNone(summary["approved_applications"])
+        self.assertIsNone(summary["pending_applications"])
+        self.assertIsNone(summary["approval_rate"])
+
+    def test_amount_summary_suppresses_19_and_never_returns_extrema(self):
+        for index in range(20):
+            self.create_record(index + 100, scheme_code=705, amount=None)
+        for index in range(19):
+            self.create_record(index, scheme_code=705, amount=Decimal("10.00"))
+
+        response = self.client.get("/api/amount-summary/")
+        summary = response.json()["amount_summary"]
+        self.assertIsNone(summary["total_recorded_amount"])
+        self.assertIsNone(summary["average_recorded_amount"])
+        self.assertNotIn("minimum_recorded_amount", summary)
+        self.assertNotIn("maximum_recorded_amount", summary)
+
+        self.create_record(19, scheme_code=705, amount=Decimal("10.00"))
+        response = self.client.get("/api/amount-summary/")
+        summary = response.json()["amount_summary"]
+        # SQLite serializes this aggregate as a JSON number; decimal display
+        # scale is a presentation concern, not part of the API value contract.
+        self.assertEqual(summary["total_recorded_amount"], 200.0)
+        self.assertEqual(Decimal(str(summary["average_recorded_amount"])), Decimal("10"))
+        self.assertNotIn("minimum_recorded_amount", summary)
+        self.assertNotIn("maximum_recorded_amount", summary)
+
+    def test_date_analytics_suppresses_small_complementary_groups(self):
+        for index in range(19):
+            self.create_record(index, scheme_code=706)
+
+        response = self.client.get("/api/date-analytics/")
+        data = response.json()
+        self.assertIsNone(data["total_records"])
+        self.assertIsNone(data["application_dates"])
+
+        self.create_record(19, scheme_code=706)
+        response = self.client.get("/api/date-analytics/")
+        data = response.json()
+        self.assertEqual(data["total_records"], MIN_PUBLIC_GROUP_SIZE)
+        # A 20/0 split is suppressed because the complementary group is small.
+        self.assertIsNone(data["application_dates"])

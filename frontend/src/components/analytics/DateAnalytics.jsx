@@ -60,10 +60,10 @@ function DateAnalytics({ data }) {
               <div>
                 <p className="kpi-title">{item.title}</p>
                 <h2 className="kpi-value">
-                  {item.value.toLocaleString("en-IN")}
+                  {item.value == null ? "Suppressed" : item.value.toLocaleString("en-IN")}
                 </h2>
                 <span className="kpi-description">
-                  Records with available dates
+                  {item.value == null ? "A group or its complement is below 20 records" : "Records with available dates"}
                 </span>
               </div>
 

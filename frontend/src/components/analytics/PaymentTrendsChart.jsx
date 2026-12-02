@@ -51,7 +51,7 @@ function PaymentTrendsChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={380}>
-        <LineChart
+        <LineChart accessibilityLayer
           data={chartData}
           margin={{ top: 15, right: 25, left: 10, bottom: 15 }}
         >

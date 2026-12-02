@@ -21,6 +21,8 @@ import {
   getSubSchemes,
   getSchemeAmountDistribution,
 } from "../../services/dashboardService";
+import RetryMessage from "../RetryMessage";
+import ChartResult from "../ChartResult";
 
 const COLORS = [
   "#7046a5",
@@ -56,35 +58,31 @@ function SchemePerformance() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     const fetchPerformanceData = async () => {
       try {
+        const results = await Promise.allSettled([
+          getSchemeDistribution(), getSchemes(), getSubSchemeDistribution(),
+          getSubSchemes(), getSchemeAmountDistribution(),
+        ]);
         const [
           schemeResponse,
           schemesResponse,
           subschemeResponse,
           subschemesResponse,
           amountResponse,
-        ] = await Promise.all([
-          getSchemeDistribution(),
-          getSchemes(),
-          getSubSchemeDistribution(),
-          getSubSchemes(),
-          getSchemeAmountDistribution(),
-        ]);
+        ] = results.map((result) => result.status === "fulfilled" ? result.value : null);
 
-        const schemes = schemesResponse.data.results || [];
-        const subschemes = subschemesResponse.data.results || [];
+        const schemes = schemesResponse?.data.results || [];
+        const subschemes = subschemesResponse?.data.results || [];
 
-        const schemeApplications =
-          schemeResponse.data.scheme_distribution || [];
+        const schemeApplications = schemeResponse?.data.scheme_distribution || [];
 
-        const subschemeApplications =
-          subschemeResponse.data.subscheme_distribution || [];
+        const subschemeApplications = subschemeResponse?.data.subscheme_distribution || [];
 
-        const schemeAmounts =
-          amountResponse.data.scheme_amount_distribution || [];
+        const schemeAmounts = amountResponse?.data.scheme_amount_distribution || [];
 
         // Map scheme application data.
         const mappedSchemes = schemeApplications.map((item) => {
@@ -159,29 +157,36 @@ function SchemePerformance() {
         setSchemeData(schemesWithShare);
         setAmountData(mappedAmounts);
         setSubschemeData(mappedSubschemes);
+        const names = ["scheme application data", "scheme lookup", "subscheme application data", "subscheme lookup", "amount data"];
+        const failed = results.flatMap((result, index) => {
+          if (result.status === "fulfilled") return [];
+          console.error(`Scheme performance ${names[index]} API Error:`, result.reason);
+          return [names[index]];
+        });
+        setError(failed.length ? `Some scheme comparisons are unavailable: ${failed.join(", ")}.` : null);
       } catch (err) {
         console.error("Scheme Performance API Error:", err);
-        setError("Unable to load scheme performance analytics.");
+        setError("Unable to prepare scheme performance analytics.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchPerformanceData();
-  }, []);
+  }, [retryKey]);
 
   if (loading) {
     return (
       <section className="analytics-section">
-        <h2>Loading scheme performance analytics...</h2>
+        <p role="status" aria-live="polite">Loading scheme performance analytics...</p>
       </section>
     );
   }
 
-  if (error) {
+  if (error && !schemeData.length && !subschemeData.length && !amountData.length) {
     return (
       <section className="analytics-section">
-        <p className="filter-error">{error}</p>
+        <RetryMessage message={error} onRetry={() => setRetryKey((key) => key + 1)} />
       </section>
     );
   }
@@ -204,6 +209,7 @@ function SchemePerformance() {
 
   return (
     <div className="scheme-performance-container">
+      {error && <RetryMessage message={error} role="status" retryLabel="Retry scheme data" onRetry={() => setRetryKey((key) => key + 1)} />}
 
       {/* 1. Scheme Application Comparison */}
       <section className="analytics-section">
@@ -218,8 +224,8 @@ function SchemePerformance() {
           title="Applications by Scheme"
           description="Total applications recorded for each scheme"
         >
-          <ResponsiveContainer width="100%" height={400}>
-            <BarChart
+          <ChartResult data={schemeData}><ResponsiveContainer width="100%" height={400}>
+            <BarChart accessibilityLayer
               data={schemeData}
               layout="vertical"
               margin={{ top: 15, right: 30, left: 40, bottom: 15 }}
@@ -252,7 +258,7 @@ function SchemePerformance() {
                 radius={[0, 6, 6, 0]}
               />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></ChartResult>
         </AnalyticsCard>
       </section>
 
@@ -269,8 +275,8 @@ function SchemePerformance() {
           title="Application Share by Scheme"
           description="Percentage distribution of recorded applications"
         >
-          <ResponsiveContainer width="100%" height={380}>
-            <PieChart>
+          <ChartResult data={schemeData}><ResponsiveContainer width="100%" height={380}>
+            <PieChart accessibilityLayer>
               <Pie
   data={schemeData}
   dataKey="application_share"
@@ -298,7 +304,7 @@ function SchemePerformance() {
 
               <Legend />
             </PieChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></ChartResult>
         </AnalyticsCard>
       </section>
 
@@ -315,8 +321,8 @@ function SchemePerformance() {
           title="Total Recorded Amount by Scheme"
           description="Groups with fewer than 20 records are suppressed"
         >
-          <ResponsiveContainer width="100%" height={380}>
-            <BarChart
+          <ChartResult data={amountData}><ResponsiveContainer width="100%" height={380}>
+            <BarChart accessibilityLayer
               data={amountData}
               layout="vertical"
               margin={{ top: 15, right: 30, left: 40, bottom: 15 }}
@@ -349,7 +355,7 @@ function SchemePerformance() {
                 radius={[0, 6, 6, 0]}
               />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></ChartResult>
 
           <p className="kpi-description">
             Only scheme groups meeting the existing 20-record
@@ -371,8 +377,8 @@ function SchemePerformance() {
           title="Average Recorded Amount by Scheme"
           description="Calculated using total recorded amount divided by records containing an amount"
         >
-          <ResponsiveContainer width="100%" height={380}>
-            <BarChart
+          <ChartResult data={amountData}><ResponsiveContainer width="100%" height={380}>
+            <BarChart accessibilityLayer
               data={amountData}
               layout="vertical"
               margin={{ top: 15, right: 30, left: 40, bottom: 15 }}
@@ -405,7 +411,7 @@ function SchemePerformance() {
                 radius={[0, 6, 6, 0]}
               />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></ChartResult>
 
           <p className="kpi-description">
             Average recorded amount is not an indicator of
@@ -427,8 +433,8 @@ function SchemePerformance() {
           title="Applications by Subscheme"
           description="Subscheme descriptions are taken from the source lookup data"
         >
-          <ResponsiveContainer width="100%" height={500}>
-            <BarChart
+          <ChartResult data={subschemeData}><ResponsiveContainer width="100%" height={500}>
+            <BarChart accessibilityLayer
               data={subschemeData}
               layout="vertical"
               margin={{ top: 15, right: 30, left: 40, bottom: 15 }}
@@ -462,7 +468,7 @@ function SchemePerformance() {
                 radius={[0, 6, 6, 0]}
               />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></ChartResult>
         </AnalyticsCard>
       </section>
 

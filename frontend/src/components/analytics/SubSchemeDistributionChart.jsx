@@ -17,7 +17,7 @@ function SubSchemeDistributionChart({ data }) {
       </div>
 
       <ResponsiveContainer width="100%" height={450}>
-        <BarChart
+        <BarChart accessibilityLayer
           data={data}
           layout="vertical"
           margin={{ top: 10, right: 25, left: 15, bottom: 10 }}

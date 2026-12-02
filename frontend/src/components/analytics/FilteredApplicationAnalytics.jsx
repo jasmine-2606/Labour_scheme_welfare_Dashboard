@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   BarChart,
@@ -20,12 +20,15 @@ import {
 import {
   getFilteredApplicationAnalytics,
   getDashboardSummary,
-  getSchemes,
-  getSubSchemes,
+  getAllSchemes,
+  getAllSubSchemes,
+  getSchemeDistribution,
   getDistrictDistribution,
   getRegistrationYearDistribution,
   getBenefitStatusDistribution,
 } from "../../services/dashboardService";
+import { compactRecordFilters, createEmptyRecordFilters, createSchemeFilterOptions } from "../../utils/recordFilters";
+import RetryMessage from "../RetryMessage";
 
 // ======================================
 // REUSABLE SEARCHABLE FILTER
@@ -55,12 +58,13 @@ function SearchableFilter({
       <div className="searchable-filter">
 
         <div className="filter-search-box">
-          <Search size={16} />
+          <Search size={16} aria-hidden="true" />
 
           <input
             id={`${name}-search`}
             type="text"
             placeholder={placeholder}
+            aria-label={`Search ${label} options`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             disabled={disabled}
@@ -72,6 +76,7 @@ function SearchableFilter({
           name={name}
           value={value}
           onChange={onChange}
+          aria-label={`Select ${label}`}
           disabled={disabled}
         >
           <option value="">All {label}</option>
@@ -117,7 +122,7 @@ function AnalyticsChart({
 
       {chartData.length > 0 ? (
         <ResponsiveContainer width="100%" height={320}>
-          <BarChart
+          <BarChart accessibilityLayer
             data={chartData}
             margin={{
               top: 15,
@@ -173,7 +178,7 @@ function AnalyticsChart({
 function FilteredApplicationAnalytics() {
 
   // Filter options
-  const [schemes, setSchemes] = useState([]);
+  const [schemeFilterOptions, setSchemeFilterOptions] = useState([]);
   const [subSchemes, setSubSchemes] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [years, setYears] = useState([]);
@@ -181,20 +186,15 @@ function FilteredApplicationAnalytics() {
 
   // Overall dashboard summary
   const [overallApplications, setOverallApplications] =
-    useState(0);
+    useState(null);
 
   // Selected filters
-  const emptyFilters = {
-    scheme_code: "",
-    subscheme_code: "",
-    distcode: "",
-    reg_year: "",
-    benefit_status: "",
-  };
+  const emptyFilters = createEmptyRecordFilters();
 
   const [filters, setFilters] = useState(emptyFilters);
   const [appliedFilters, setAppliedFilters] =
     useState(emptyFilters);
+  const [filterResetKey, setFilterResetKey] = useState(0);
 
   // Analytics
   const [analytics, setAnalytics] = useState(null);
@@ -202,6 +202,8 @@ function FilteredApplicationAnalytics() {
   // Loading and error states
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const requestSequence = useRef(0);
+  const [retryKey, setRetryKey] = useState(0);
 
   // ======================================
   // LOAD INITIAL DATA
@@ -215,57 +217,36 @@ function FilteredApplicationAnalytics() {
         setLoading(true);
         setError("");
 
+        const results = await Promise.allSettled([
+          getAllSchemes(), getAllSubSchemes(), getSchemeDistribution(),
+          getDistrictDistribution(), getRegistrationYearDistribution(),
+          getBenefitStatusDistribution(), getFilteredApplicationAnalytics(),
+          getDashboardSummary(),
+        ]);
         const [
           schemesResponse,
           subSchemesResponse,
+          schemeDistributionResponse,
           districtsResponse,
           yearsResponse,
           statusesResponse,
           analyticsResponse,
           summaryResponse,
-        ] = await Promise.all([
-
-          getSchemes(),
-          getSubSchemes(),
-          getDistrictDistribution(),
-          getRegistrationYearDistribution(),
-          getBenefitStatusDistribution(),
-          getFilteredApplicationAnalytics(),
-          getDashboardSummary(),
-
-        ]);
-
-        setSchemes(schemesResponse.data.results || []);
-
-        setSubSchemes(
-          subSchemesResponse.data.results || []
-        );
-
-        setDistricts(
-          districtsResponse.data.district_distribution || []
-        );
-
-        setYears(
-          yearsResponse.data.year_distribution || []
-        );
-
-        setStatuses(
-          statusesResponse.data.status_distribution || []
-        );
-
-        setAnalytics(analyticsResponse.data);
-
-        setOverallApplications(
-          summaryResponse.data.total_applications || 0
-        );
-
-      } catch (err) {
-
-        console.error("Filter options error:", err);
-
-        setError(
-          "Unable to load application analytics or filter options."
-        );
+        ] = results.map((result) => result.status === "fulfilled" ? result.value : null);
+        if (subSchemesResponse) setSubSchemes(subSchemesResponse);
+        if (schemesResponse && subSchemesResponse && schemeDistributionResponse) setSchemeFilterOptions(createSchemeFilterOptions(schemesResponse, subSchemesResponse, schemeDistributionResponse.data.scheme_distribution || []));
+        if (districtsResponse) setDistricts(districtsResponse.data.district_distribution || []);
+        if (yearsResponse) setYears(yearsResponse.data.year_distribution || []);
+        if (statusesResponse) setStatuses(statusesResponse.data.status_distribution || []);
+        if (analyticsResponse) setAnalytics(analyticsResponse.data);
+        if (summaryResponse) setOverallApplications(summaryResponse.data.total_applications);
+        const names = ["scheme lookup", "subscheme lookup", "scheme counts", "district options", "year options", "status options", "filtered analytics", "overall total"];
+        const failed = results.flatMap((result, index) => {
+          if (result.status === "fulfilled") return [];
+          console.error(`Filtered analytics ${names[index]} API Error:`, result.reason);
+          return [names[index]];
+        });
+        setError(failed.length ? `Some application analytics could not be loaded: ${failed.join(", ")}.` : "");
 
       } finally {
 
@@ -276,7 +257,7 @@ function FilteredApplicationAnalytics() {
 
     loadInitialData();
 
-  }, []);
+  }, [retryKey]);
 
   // ======================================
   // SEARCHABLE FILTER OPTIONS
@@ -284,11 +265,11 @@ function FilteredApplicationAnalytics() {
 
   const schemeOptions = useMemo(
     () =>
-      schemes.map((item) => ({
-        value: String(item.scheme_code),
-        label: `${item.scheme_desc} (Code ${item.scheme_code})`,
+      schemeFilterOptions.map((item) => ({
+        value: item.scheme_code,
+        label: item.filter_label,
       })),
-    [schemes]
+    [schemeFilterOptions]
   );
 
   const availableSubSchemes = useMemo(() => {
@@ -318,7 +299,7 @@ function FilteredApplicationAnalytics() {
     () =>
       districts.map((item) => ({
         value: String(item.distcode),
-        label: `District ${item.distcode}`,
+        label: `District code ${item.distcode}`,
       })),
     [districts]
   );
@@ -336,7 +317,7 @@ function FilteredApplicationAnalytics() {
     () =>
       statuses.map((item) => ({
         value: String(item.benefit_status),
-        label: `Status ${item.benefit_status}`,
+        label: `Benefit status code ${item.benefit_status}`,
       })),
     [statuses]
   );
@@ -346,7 +327,7 @@ function FilteredApplicationAnalytics() {
   // ======================================
 
   const loadAnalytics = async (selectedFilters = {}) => {
-
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError("");
 
@@ -354,13 +335,15 @@ function FilteredApplicationAnalytics() {
 
       const response =
         await getFilteredApplicationAnalytics(
-          selectedFilters
+          compactRecordFilters(selectedFilters)
         );
-
+      if (requestId !== requestSequence.current) return;
       setAnalytics(response.data);
+      setAppliedFilters(selectedFilters);
 
     } catch (err) {
 
+      if (requestId !== requestSequence.current) return;
       console.error("Filtered analytics error:", err);
 
       setError(
@@ -369,7 +352,7 @@ function FilteredApplicationAnalytics() {
 
     } finally {
 
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
 
     }
   };
@@ -400,13 +383,7 @@ function FilteredApplicationAnalytics() {
 
   const handleApply = () => {
 
-    const selectedFilters = Object.fromEntries(
-      Object.entries(filters).filter(
-        ([, value]) => value !== ""
-      )
-    );
-
-    setAppliedFilters(filters);
+    const selectedFilters = compactRecordFilters(filters);
 
     loadAnalytics(selectedFilters);
 
@@ -419,7 +396,7 @@ function FilteredApplicationAnalytics() {
   const handleClear = () => {
 
     setFilters(emptyFilters);
-    setAppliedFilters(emptyFilters);
+    setFilterResetKey((current) => current + 1);
 
     loadAnalytics();
 
@@ -441,13 +418,7 @@ function FilteredApplicationAnalytics() {
     }
 
     setFilters(updatedFilters);
-    setAppliedFilters(updatedFilters);
-
-    const selectedFilters = Object.fromEntries(
-      Object.entries(updatedFilters).filter(
-        ([, value]) => value !== ""
-      )
-    );
+    const selectedFilters = compactRecordFilters(updatedFilters);
 
     loadAnalytics(selectedFilters);
 
@@ -462,14 +433,13 @@ function FilteredApplicationAnalytics() {
     switch (name) {
 
       case "scheme_code": {
-        const item = schemes.find(
-          (scheme) =>
-            String(scheme.scheme_code) === String(value)
+        const item = schemeFilterOptions.find(
+          (scheme) => String(scheme.scheme_code) === String(value)
         );
 
-        return item
+        return item?.scheme_desc
           ? `Scheme: ${item.scheme_desc}`
-          : `Scheme: ${value}`;
+          : `Scheme: ${item?.filter_label || `Source code ${value}`}`;
       }
 
       case "subscheme_code": {
@@ -487,13 +457,13 @@ function FilteredApplicationAnalytics() {
       }
 
       case "distcode":
-        return `District: ${value}`;
+        return `District code: ${value}`;
 
       case "reg_year":
         return `Year: ${value}`;
 
       case "benefit_status":
-        return `Status: ${value}`;
+        return `Benefit status code: ${value}`;
 
       default:
         return "";
@@ -503,23 +473,23 @@ function FilteredApplicationAnalytics() {
   const activeFilters = Object.entries(appliedFilters)
     .filter(([, value]) => value !== "");
 
+  const hasPendingFilters = JSON.stringify(compactRecordFilters(filters)) !==
+    JSON.stringify(compactRecordFilters(appliedFilters));
+
   // ======================================
   // APPLICATION COMPARISON
   // ======================================
 
-  const matchingApplications = Number(
-    analytics?.total_applications || 0
-  );
+  const matchingApplications = analytics?.total_applications ?? null;
 
   const matchingPercentage =
-    overallApplications > 0
+    overallApplications != null && overallApplications > 0 && matchingApplications != null
       ? (matchingApplications / overallApplications) * 100
-      : 0;
+      : null;
 
-  const applicationsOutsideFilters = Math.max(
-    overallApplications - matchingApplications,
-    0
-  );
+  const applicationsOutsideFilters = overallApplications != null && matchingApplications != null
+    ? Math.max(overallApplications - matchingApplications, 0)
+    : null;
 
   // ======================================
   // RENDER
@@ -556,6 +526,7 @@ function FilteredApplicationAnalytics() {
         <div className="application-filter-grid">
 
           <SearchableFilter
+            key={`scheme-${filterResetKey}`}
             label="Scheme"
             name="scheme_code"
             value={filters.scheme_code}
@@ -565,6 +536,7 @@ function FilteredApplicationAnalytics() {
           />
 
           <SearchableFilter
+            key={`subscheme-${filterResetKey}`}
             label="Subscheme"
             name="subscheme_code"
             value={filters.subscheme_code}
@@ -575,15 +547,17 @@ function FilteredApplicationAnalytics() {
           />
 
           <SearchableFilter
+            key={`district-${filterResetKey}`}
             label="District"
             name="distcode"
             value={filters.distcode}
             options={districtOptions}
             onChange={handleChange}
-            placeholder="Search district..."
+            placeholder="Search district code..."
           />
 
           <SearchableFilter
+            key={`year-${filterResetKey}`}
             label="Registration Year"
             name="reg_year"
             value={filters.reg_year}
@@ -593,12 +567,13 @@ function FilteredApplicationAnalytics() {
           />
 
           <SearchableFilter
-            label="Benefit Status Code"
+            key={`status-${filterResetKey}`}
+            label="Benefit status code"
             name="benefit_status"
             value={filters.benefit_status}
             options={statusOptions}
             onChange={handleChange}
-            placeholder="Search status..."
+            placeholder="Search status code..."
           />
 
         </div>
@@ -629,15 +604,17 @@ function FilteredApplicationAnalytics() {
 
         </div>
 
+        {hasPendingFilters && (
+          <p className="filter-pending-note" role="status">
+            Filter selections changed. Apply filters to refresh the displayed results.
+          </p>
+        )}
+
       </div>
 
       {/* ERROR */}
 
-      {error && (
-        <div className="filter-error">
-          {error}
-        </div>
-      )}
+      {error && <RetryMessage message={error} onRetry={() => analytics ? loadAnalytics(compactRecordFilters(appliedFilters)) : setRetryKey((key) => key + 1)} />}
 
       {/* APPLIED FILTER SUMMARY */}
 
@@ -705,14 +682,14 @@ function FilteredApplicationAnalytics() {
 
             {/* APPLICATION COMPARISON */}
 
-            <div className="analytics-grid">
+            <div className="filtered-results-grid">
 
               <div className="analytics-card filtered-result-card">
 
                 <span>Overall Applications</span>
 
                 <h2>
-                  {overallApplications.toLocaleString("en-IN")}
+                  {overallApplications == null ? "Suppressed" : overallApplications.toLocaleString("en-IN")}
                 </h2>
 
                 <p>Total records in the dataset</p>
@@ -724,7 +701,7 @@ function FilteredApplicationAnalytics() {
                 <span>Matching Applications</span>
 
                 <h2>
-                  {matchingApplications.toLocaleString("en-IN")}
+                  {matchingApplications == null ? "Suppressed (<20)" : matchingApplications.toLocaleString("en-IN")}
                 </h2>
 
                 <p>
@@ -738,7 +715,7 @@ function FilteredApplicationAnalytics() {
                 <span>Matching Application Share</span>
 
                 <h2>
-                  {matchingPercentage.toFixed(2)}%
+                  {matchingPercentage == null ? "Suppressed" : `${matchingPercentage.toFixed(2)}%`}
                 </h2>
 
                 <p>
@@ -769,7 +746,7 @@ function FilteredApplicationAnalytics() {
                   <span>Matching Applications</span>
 
                   <strong>
-                    {matchingApplications.toLocaleString("en-IN")}
+                    {matchingApplications == null ? "Suppressed (<20)" : matchingApplications.toLocaleString("en-IN")}
                   </strong>
                 </div>
 
@@ -777,7 +754,7 @@ function FilteredApplicationAnalytics() {
                   <span>Applications Outside Filters</span>
 
                   <strong>
-                    {applicationsOutsideFilters.toLocaleString("en-IN")}
+                    {applicationsOutsideFilters == null ? "Suppressed" : applicationsOutsideFilters.toLocaleString("en-IN")}
                   </strong>
                 </div>
 
@@ -788,15 +765,16 @@ function FilteredApplicationAnalytics() {
                 <div
                   className="comparison-progress-fill"
                   style={{
-                    width: `${Math.min(matchingPercentage, 100)}%`,
+                    width: `${matchingPercentage == null ? 0 : Math.min(matchingPercentage, 100)}%`,
                   }}
                 />
 
               </div>
 
               <p className="comparison-caption">
-                {matchingPercentage.toFixed(2)}% of all applications
-                match the selected filters.
+                {matchingPercentage == null
+                  ? "The matching share is suppressed because a cohort is below 20 records."
+                  : `${matchingPercentage.toFixed(2)}% of all applications match the selected filters.`}
               </p>
 
             </div>
